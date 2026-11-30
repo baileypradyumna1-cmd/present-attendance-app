@@ -9,7 +9,7 @@
      CREDITS: edit this block to change the closing credits.
      ------------------------------------------------------------------ */
   const CREDITS = {
-    creator: 'Your Name Here',
+    creator: 'Pradyumna Bailey',
     creatorLine: 'Designed, built and dreamt up by',
     tagline: 'Every class, accounted for.',
     blocks: [
@@ -114,7 +114,8 @@
     if (ME.role === 'student') return DB.student(ME.id);
     return DB.staff(ME.id);
   }
-  const UI = { pick: null, month: null, tgt: 8.5, ext: 70, mFilter: 'risk', ttSec: 'A', ttDraft: null, ttStep: 0, ttFrom: null, heatSel: null, mSec: 'A', mField: 'ia3', q: '', take: null };
+  const PASSWORD_ROLES = ['mentor', 'hod', 'principal'];
+  const UI = { loginErr: '', pick: null, month: null, tgt: 8.5, ext: 70, mFilter: 'risk', ttSec: 'A', ttDraft: null, ttStep: 0, ttFrom: null, heatSel: null, mSec: 'A', mField: 'ia3', q: '', take: null };
 
   function parseRoute() {
     const p = location.hash.replace(/^#\/?/, '').split('/');
@@ -187,7 +188,18 @@
       return '<button class="role" data-act="pick" data-role="' + k + '"><div class="glyph" style="background:' + r.color + '">' + ic(r.glyph, 22) + '</div><span class="go">' + ic('right') + '</span><h3>' + r.name + '</h3><p>' + r.blurb + '</p></button>';
     }).join('');
     let picker = '';
-    if (UI.pick) {
+    if (UI.pick && PASSWORD_ROLES.indexOf(UI.pick) >= 0) {
+      const accts = DB.STAFF.filter(function (s) { return s.role === UI.pick && s.email; });
+      picker = '<div class="card picker"><div class="card-h"><h2>' + ROLES[UI.pick].name + ' sign in</h2><span class="sp"></span><span class="pill info">Demo</span></div>' +
+        '<div class="login-grid"><form class="login-form" data-form="staff-login" novalidate>' +
+        '<label class="fld"><span>Email</span><input class="in" type="email" name="email" id="lg-email" autocomplete="username" required placeholder="name@college.edu"></label>' +
+        '<label class="fld"><span>Password</span><span class="pw"><input class="in" type="password" name="password" id="lg-pass" autocomplete="current-password" required><button type="button" class="btn sm ghost" data-act="pw-toggle" aria-label="Show password">Show</button></span></label>' +
+        '<p class="lg-err" id="lg-err" role="alert">' + h(UI.loginErr || '') + '</p>' +
+        '<button class="btn pri" type="submit" style="width:100%;justify-content:center">Sign in ' + ic('right') + '</button></form>' +
+        '<div class="demo-creds"><b class="small">Demo logins</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts for trying the demo. Tap one to fill the form.</p>' +
+        accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span></span></button>'; }).join('') +
+        '</div></div></div>';
+    } else if (UI.pick) {
       const accts = accountsFor(UI.pick);
       picker = '<div class="card picker"><div class="card-h"><h2>Sign in as a ' + ROLES[UI.pick].name.toLowerCase() + '</h2><span class="sp"></span><span class="pill info">Demo accounts</span></div>' +
         '<p class="muted small" style="margin-bottom:12px">In the real app this is a sign-in with a college ID and password, or a one-time activation code from the college. For the demo, pick any account.</p>' +
@@ -838,8 +850,10 @@
     const a = el.dataset.act;
     if (el.tagName === 'SELECT' || el.tagName === 'INPUT' && el.type !== 'button') return;
     switch (a) {
-      case 'pick': UI.pick = el.dataset.role; render(); setTimeout(function () { const p = $('.picker'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); break;
+      case 'pick': UI.pick = el.dataset.role; UI.loginErr = ''; render(); setTimeout(function () { const p = $('.picker'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); break;
       case 'login': ME = { role: UI.pick, id: el.dataset.id }; lsSet(LS_SESSION, JSON.stringify(ME)); UI.pick = null; go('#/' + ME.role); window.scrollTo(0, 0); break;
+      case 'fill-login': $('#lg-email').value = el.dataset.email; $('#lg-pass').value = el.dataset.pass; $('#lg-err').textContent = ''; $('#lg-pass').focus(); break;
+      case 'pw-toggle': { const i = $('#lg-pass'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? 'Hide' : 'Show'; el.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); break; }
       case 'signout': ME = null; lsSet(LS_SESSION, null); UI.take = null; go('#/'); break;
       case 'theme': { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; lsSet(LS_THEME, t); render(); break; }
       case 'credits': credits(); break;
@@ -898,6 +912,18 @@
       case 'p-open': openSheet('<div class="row" style="margin-bottom:10px"><h2 style="font-size:20px">AI & ML · Semester 1</h2><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' + DB.SECTIONS.map(function (s) { const m = DB.sectionSummary(s); return '<div class="sess" style="grid-template-columns:1fr auto;margin-bottom:8px" data-tip=""><span><b>Section ' + s + '</b><div class="small faint">' + m.below + ' of ' + m.n + ' below ' + THR + '%</div></span><span class="pill ' + statusFor(m.pct, 5) + '">' + pctTxt(m.pct) + '</span></div>'; }).join('') + '<p class="small faint" style="margin-top:8px">The HOD view has the full subject-by-section heatmap.</p>'); break;
       case 'p-cell': toast('Illustrative square: only AI & ML semester 1 has sample records in this demo.'); break;
     }
+  });
+  document.addEventListener('submit', function (e) {
+    const f = e.target;
+    if (f.dataset.form !== 'staff-login') return;
+    e.preventDefault();
+    const email = f.email.value, pass = f.password.value;
+    const err = $('#lg-err');
+    if (!email.trim() || !pass) { err.textContent = 'Enter your email and password.'; return; }
+    const acct = DB.login(email, pass);
+    if (!acct) { err.textContent = 'That email and password don\'t match. Check the demo logins.'; f.password.value = ''; f.password.focus(); return; }
+    ME = { role: acct.role, id: acct.id }; lsSet(LS_SESSION, JSON.stringify(ME)); UI.pick = null; UI.loginErr = '';
+    toast('Signed in as ' + acct.name); go('#/' + ME.role); window.scrollTo(0, 0);
   });
   document.addEventListener('input', function (e) {
     const el = e.target, a = el.dataset.act;

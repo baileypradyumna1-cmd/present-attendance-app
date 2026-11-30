@@ -38,14 +38,21 @@ const DB = (function () {
   const TEACHER_NAMES = ['Dr. Kavitha Rao', 'Mrs. Lavanya Hegde', 'Mr. Vivek Shenoy', 'Mr. Prakash Gowda', 'Dr. Srinivas Bhat', 'Mrs. Rekha Menon', 'Mrs. Sunitha Pai', 'Mr. Arvind Kamath'];
   const STAFF = [];
   SUBJECTS.forEach(function (s, i) { STAFF.push({ id: 'T' + (101 + i), name: TEACHER_NAMES[i], role: 'teacher', subjects: [s.id] }); });
+  /* DEMO sign-in details only. A real system checks passwords on a server and
+     never ships them inside the web page, like these are. */
   const MENTORS = [
-    { id: 'M201', name: 'Mrs. Lavanya Hegde', role: 'mentor', section: 'A', from: 0, to: 16 },
-    { id: 'M202', name: 'Mr. Vivek Shenoy', role: 'mentor', section: 'A', from: 16, to: 32 },
-    { id: 'M203', name: 'Dr. Srinivas Bhat', role: 'mentor', section: 'B', from: 0, to: 16 }
+    { id: 'M201', name: 'Mrs. Lavanya Hegde', role: 'mentor', section: 'A', from: 0, to: 16, email: 'mentor1@present.demo', password: 'Mentor@123' },
+    { id: 'M202', name: 'Mr. Vivek Shenoy', role: 'mentor', section: 'A', from: 16, to: 32, email: 'mentor2@present.demo', password: 'Mentor@123' },
+    { id: 'M203', name: 'Dr. Srinivas Bhat', role: 'mentor', section: 'B', from: 0, to: 16, email: 'mentor3@present.demo', password: 'Mentor@123' }
   ];
   MENTORS.forEach(function (m) { STAFF.push(m); });
-  STAFF.push({ id: 'H301', name: 'Dr. Meenakshi Iyer', role: 'hod', dept: 'AIML' });
-  STAFF.push({ id: 'P401', name: 'Dr. Ramesh Kulkarni', role: 'principal' });
+  STAFF.push({ id: 'H301', name: 'Dr. Meenakshi Iyer', role: 'hod', dept: 'AIML', email: 'hod@present.demo', password: 'Hod@123' });
+  STAFF.push({ id: 'P401', name: 'Dr. Ramesh Kulkarni', role: 'principal', email: 'principal@present.demo', password: 'Principal@123' });
+  function login(email, password) {
+    email = String(email || '').trim().toLowerCase();
+    for (let i = 0; i < STAFF.length; i++) if (STAFF[i].email && STAFF[i].email === email && STAFF[i].password === password) return STAFF[i];
+    return null;
+  }
 
   function makeStudents() {
     const out = [];
@@ -306,6 +313,6 @@ const DB = (function () {
     sessionsForTeacher: sessionsForTeacher, roster: roster, getSession: getSession, saveSession: saveSession,
     marksOf: marksOf, saveMarks: saveMarks, notes: notes, addNote: addNote,
     timetables: timetables, submitTimetable: submitTimetable, decideTimetable: decideTimetable,
-    importStudents: importStudents, deptGrid: deptGrid, sectionSummary: sectionSummary, audit: audit, reset: reset
+    login: login, importStudents: importStudents, deptGrid: deptGrid, sectionSummary: sectionSummary, audit: audit, reset: reset
   };
 })();
