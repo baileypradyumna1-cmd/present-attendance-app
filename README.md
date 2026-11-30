@@ -28,17 +28,19 @@ A **demo clock** in the header lets you change the time of day to see the "now" 
 
 ## Change the credits
 
-Open `portal/app.js` and edit the `CREDITS` block at the top (your name, the line above it, extra sections and the closing line).
+Open `portal/app.js` and edit the `CREDITS` block at the top (your name, the line above it, extra sections and the closing line), then run `python build.py` to rebuild `index.html`.
 
 ## Files
 
 ```
-index.html          portal page (loads the files below)
+index.html          portal page, built from the files below (python build.py), works on its own
 portal/portal.css   portal design (light + dark)
 portal/data.js      sample data + data layer (the part to swap for a real database later)
 portal/app.js       portal screens
 src/core.js         shared calendar, timetable and attendance/marks maths (used by both apps)
-src/*.js, src/*.css source of the personal tracker; `python build.py` rebuilds tracker.html
+src/*.js, src/*.css source of the personal tracker
+portal/shell.html   template for index.html
+build.py            rebuilds index.html and tracker.html after editing the sources
 test/core.test.js   maths tests:   node test/core.test.js
 test/portal.e2e.js  browser test:  python3 -m http.server 8765, then node test/portal.e2e.js
 ```

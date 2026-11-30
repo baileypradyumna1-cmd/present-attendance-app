@@ -1,12 +1,19 @@
-import re
-r=lambda p: open('src/'+p).read()
-css=r('style.css'); dark=r('dark.css').rstrip('\n')
-css=css.replace('/*DARK*/',dark)
-js=r('core.js')+'\n'+r('app1.js')+'\n'+r('app2.js')
-js=js.replace('</script','<\\/script')
-html=r('shell.html').replace('/*CSS*/',css).replace('/*JS*/',js)
-open('tracker.html','w').write(html)
-open('/tmp/present-all.js','w').write(js)
+# Builds the two standalone pages from the source files:
+#   tracker.html  (personal tracker)  from src/
+#   index.html    (Present portal)    from portal/ + src/core.js
+# Each page is a single self-contained file, so uploading just that file works.
+r = lambda p: open(p, encoding='utf-8').read()
+
+# personal tracker
+css = r('src/style.css').replace('/*DARK*/', r('src/dark.css').rstrip('\n'))
+js = r('src/core.js') + '\n' + r('src/app1.js') + '\n' + r('src/app2.js')
+html = r('src/shell.html').replace('/*CSS*/', css).replace('/*JS*/', js.replace('</script', '<\\/script'))
+open('tracker.html', 'w', encoding='utf-8').write(html)
 print('tracker.html', len(html), 'bytes')
 
-
+# portal
+js = r('src/core.js') + '\n' + r('portal/data.js') + '\n' + r('portal/app.js')
+html = r('portal/shell.html').split('\n', 1)[1]  # drop the template comment
+html = html.replace('/*CSS*/', r('portal/portal.css')).replace('/*JS*/', js.replace('</script', '<\\/script'))
+open('index.html', 'w', encoding='utf-8').write(html)
+print('index.html', len(html), 'bytes')
