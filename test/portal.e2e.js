@@ -14,7 +14,12 @@ const OUT = process.argv[2] || require('os').tmpdir();
     await fn(p);
     await ctx.close();
   };
-  const login = async (p, role, idx = 0) => { await p.click(`.role[data-role=${role}]`); await p.locator('.acct').nth(idx).click(); await p.waitForTimeout(700); };
+  const login = async (p, role, idx = 0) => {
+    await p.click(`.role[data-role=${role}]`);
+    if (await p.locator('.login-form').count()) { await p.locator('[data-act=fill-login]').nth(idx).click(); await p.click('.login-form button[type=submit]'); }
+    else await p.locator('.acct').nth(idx).click();
+    await p.waitForTimeout(700);
+  };
   await run('landing', { width: 1280, height: 900 }, async p => { await p.screenshot({ path: OUT + '/01-landing.png', fullPage: true }); });
   await run('student', { width: 1280, height: 900 }, async p => {
     await login(p, 'student', 7);
@@ -81,7 +86,24 @@ const OUT = process.argv[2] || require('os').tmpdir();
     await p.screenshot({ path: OUT + '/30-dark-student.png', fullPage: true });
     await p.click('[data-act=signout]'); await login(p, 'hod'); await p.screenshot({ path: OUT + '/31-dark-hod.png' });
   });
-  await run('tracker', { width: 1280, height: 900 }, async p => { await p.goto('http://localhost:8765/tracker.html'); await p.waitForTimeout(500); console.log('tracker title', await p.title()); });
+  await run('login', { width: 1280, height: 900 }, async p => {
+    await p.click('.role[data-role=hod]');
+    await p.fill('#lg-email', 'hod@present.demo'); await p.fill('#lg-pass', 'wrong'); await p.click('.login-form button[type=submit]');
+    console.log('wrong pw ->', await p.locator('#lg-err').innerText(), '| still on landing:', await p.locator('.login-form').count() === 1);
+    await p.click('[data-act=pw-toggle]'); console.log('pw type after toggle', await p.locator('#lg-pass').getAttribute('type'));
+    await p.fill('#lg-email', ' HOD@present.demo '); await p.fill('#lg-pass', 'Hod@123'); await p.press('#lg-pass', 'Enter'); await p.waitForTimeout(500);
+    console.log('right pw ->', await p.evaluate(() => location.hash));
+    await p.click('[data-act=signout]'); await p.click('.role[data-role=mentor]'); await p.screenshot({ path: OUT + '/40-login-mentor.png', fullPage: true });
+  });
+  await run('login-m', { width: 390, height: 844 }, async p => { await p.click('.role[data-role=principal]'); await p.locator('.picker').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/41-login-mobile.png', fullPage: true }); console.log('login mobile scrollWidth', await p.evaluate(() => document.documentElement.scrollWidth)); });
+  for (const [n, vp] of [['tracker', { width: 1280, height: 900 }], ['tracker-m', { width: 390, height: 844 }]]) await run(n, vp, async p => {
+    await p.goto('http://localhost:8765/tracker.html'); await p.waitForTimeout(500);
+    await p.screenshot({ path: OUT + '/50-' + n + '.png' });
+    console.log(n, 'scrollWidth', await p.evaluate(() => document.documentElement.scrollWidth));
+    await p.click('[data-tab=marks]'); await p.click('.back-portal'); await p.waitForTimeout(400);
+    console.log(n, 'back link ->', p.url(), await p.locator('h1').first().innerText());
+  });
+  await run('credits', { width: 1280, height: 900 }, async p => { await p.click('[data-act=credits]'); await p.waitForTimeout(9000); await p.screenshot({ path: OUT + '/60-credits.png' }); console.log('credits name', await p.locator('.credits .nm.star').innerText()); });
   console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   await b.close();
 })();
