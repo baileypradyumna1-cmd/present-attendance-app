@@ -114,7 +114,7 @@
     if (ME.role === 'student') return DB.student(ME.id);
     return DB.staff(ME.id);
   }
-  const PASSWORD_ROLES = ['mentor', 'hod', 'principal'];
+  const PASSWORD_ROLES = ['teacher', 'mentor', 'hod', 'principal'];
   const UI = { loginErr: '', pick: null, month: null, tgt: 8.5, ext: 70, mFilter: 'risk', ttSec: 'A', ttDraft: null, ttStep: 0, ttFrom: null, heatSel: null, mSec: 'A', mField: 'ia3', q: '', take: null };
 
   function parseRoute() {
@@ -197,7 +197,7 @@
         '<p class="lg-err" id="lg-err" role="alert">' + h(UI.loginErr || '') + '</p>' +
         '<button class="btn pri" type="submit" style="width:100%;justify-content:center">Sign in ' + ic('right') + '</button></form>' +
         '<div class="demo-creds"><b class="small">Demo logins</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts for trying the demo. Tap one to fill the form.</p>' +
-        accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span></span></button>'; }).join('') +
+        accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span>' + (a.subjects ? '<span>Teaches ' + a.subjects.map(function (x) { return SUBJ[x].short; }).join(', ') + '</span>' : '') + '</span></button>'; }).join('') +
         '</div></div></div>';
     } else if (UI.pick) {
       const accts = accountsFor(UI.pick);

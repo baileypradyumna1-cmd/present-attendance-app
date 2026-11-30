@@ -93,7 +93,7 @@ const OUT = process.argv[2] || require('os').tmpdir();
     await p.click('[data-act=pw-toggle]'); console.log('pw type after toggle', await p.locator('#lg-pass').getAttribute('type'));
     await p.fill('#lg-email', ' HOD@present.demo '); await p.fill('#lg-pass', 'Hod@123'); await p.press('#lg-pass', 'Enter'); await p.waitForTimeout(500);
     console.log('right pw ->', await p.evaluate(() => location.hash));
-    await p.click('[data-act=signout]'); await p.click('.role[data-role=mentor]'); await p.screenshot({ path: OUT + '/40-login-mentor.png', fullPage: true });
+    await p.click('[data-act=signout]'); await p.click('.role[data-role=teacher]'); await p.fill('#lg-email', 'chem.teacher@present.demo'); await p.fill('#lg-pass', 'Teacher@123'); await p.click('.login-form button[type=submit]'); await p.waitForTimeout(400); console.log('teacher login ->', await p.evaluate(() => location.hash), await p.locator('.who-t b').innerText()); await p.click('[data-act=signout]'); await p.click('.role[data-role=teacher]'); await p.screenshot({ path: OUT + '/40-login-teacher.png', fullPage: true });
   });
   await run('login-m', { width: 390, height: 844 }, async p => { await p.click('.role[data-role=principal]'); await p.locator('.picker').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/41-login-mobile.png', fullPage: true }); console.log('login mobile scrollWidth', await p.evaluate(() => document.documentElement.scrollWidth)); });
   for (const [n, vp] of [['tracker', { width: 1280, height: 900 }], ['tracker-m', { width: 390, height: 844 }]]) await run(n, vp, async p => {
