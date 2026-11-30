@@ -10,14 +10,2351 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="portal/portal.css">
+<style>
+/* Present portal. Ink-blue brand from the original tracker, with a bolder student side
+   (gradients, motion) and calm, dense staff screens. Motion is off for reduced-motion users. */
+:root {
+  color-scheme: light;
+  --bg: #f1f3f7; --surface: #ffffff; --surface-2: #e8ecf2; --surface-3: #f6f8fb;
+  --line: #dbe1ea; --line-2: #c3ccd9;
+  --ink: #0e1a2e; --ink-2: #44536a; --ink-3: #627087;
+  --accent: #2240c0; --accent-2: #5b3fd6; --accent-ink: #ffffff; --accent-soft: #e6ebfc;
+  --good: #14895c; --good-soft: #e1f5ea; --good-text: #0d6b47;
+  --warn: #e19a00; --warn-text: #7a5000; --warn-soft: #fff1cc;
+  --bad: #d03b3b; --bad-text: #b32222; --bad-soft: #fde9e9;
+  --shadow: 0 1px 2px rgba(14, 26, 46, .05), 0 8px 24px rgba(14, 26, 46, .06);
+  --shadow-lg: 0 18px 50px rgba(20, 30, 80, .18);
+  --sc0: #2a78d6; --sc1: #eb6834; --sc2: #1baf7a; --sc3: #e87ba4; --sc4: #6250d6; --sc5: #c98500; --sc6: #1b9ac9; --sc7: #8a8f2a;
+  --heat0: #eef2fd; --heat1: #c9d4f7; --heat2: #94a8ee; --heat3: #5a76de; --heat4: #2240c0; --heat5: #142a86;
+  --ht0: #0e1a2e; --ht1: #0e1a2e; --ht2: #0e1a2e; --ht3: #fff; --ht4: #fff; --ht5: #fff;
+  --hero-a: #2240c0; --hero-b: #6a3fd6; --hero-c: #0e8ab8;
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1017; --surface: #131a24; --surface-2: #1d2634; --surface-3: #101722;
+    --line: #243042; --line-2: #34435a;
+    --ink: #e9eef5; --ink-2: #a8b4c5; --ink-3: #8794a8;
+    --accent: #8fa3ff; --accent-2: #b29bff; --accent-ink: #0b1017; --accent-soft: #1b2447;
+    --good: #3ccf8e; --good-soft: #11301f; --good-text: #6fe0ac;
+    --warn: #fab219; --warn-text: #f6c453; --warn-soft: #3a2d0c;
+    --bad: #f06464; --bad-text: #ff9a9a; --bad-soft: #3b1819;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+    --shadow-lg: 0 18px 50px rgba(0, 0, 0, .5);
+    --sc0: #3987e5; --sc1: #d95926; --sc2: #199e70; --sc3: #d55181; --sc4: #9085e9; --sc5: #eda100; --sc6: #35b0e0; --sc7: #a6ab3d;
+    --heat0: #18203a; --heat1: #22306a; --heat2: #2f479a; --heat3: #4a66cc; --heat4: #7690f0; --heat5: #b4c3ff;
+    --ht0: #e9eef5; --ht1: #e9eef5; --ht2: #fff; --ht3: #fff; --ht4: #0b1017; --ht5: #0b1017;
+    --hero-a: #1b2c8c; --hero-b: #4b2a9e; --hero-c: #0b5d7d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1017; --surface: #131a24; --surface-2: #1d2634; --surface-3: #101722;
+  --line: #243042; --line-2: #34435a;
+  --ink: #e9eef5; --ink-2: #a8b4c5; --ink-3: #8794a8;
+  --accent: #8fa3ff; --accent-2: #b29bff; --accent-ink: #0b1017; --accent-soft: #1b2447;
+  --good: #3ccf8e; --good-soft: #11301f; --good-text: #6fe0ac;
+  --warn: #fab219; --warn-text: #f6c453; --warn-soft: #3a2d0c;
+  --bad: #f06464; --bad-text: #ff9a9a; --bad-soft: #3b1819;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, .5);
+  --sc0: #3987e5; --sc1: #d95926; --sc2: #199e70; --sc3: #d55181; --sc4: #9085e9; --sc5: #eda100; --sc6: #35b0e0; --sc7: #a6ab3d;
+  --heat0: #18203a; --heat1: #22306a; --heat2: #2f479a; --heat3: #4a66cc; --heat4: #7690f0; --heat5: #b4c3ff;
+    --ht0: #e9eef5; --ht1: #e9eef5; --ht2: #fff; --ht3: #fff; --ht4: #0b1017; --ht5: #0b1017;
+  --hero-a: #1b2c8c; --hero-b: #4b2a9e; --hero-c: #0b5d7d;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--body); min-height: 100vh; }
+h1, h2, h3, h4 { font-family: var(--display); margin: 0; letter-spacing: -.015em; text-wrap: balance; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+.small { font-size: 12.5px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); }
+.ic { flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.wrapr { flex-wrap: wrap; }
+.sp { flex: 1; }
+.stack > * + * { margin-top: 16px; }
+
+/* ---------- buttons, inputs ---------- */
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; transition: transform .12s, background .15s, border-color .15s; }
+.btn:hover { border-color: var(--ink-3); }
+.btn:active { transform: scale(.97); }
+.btn.pri { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.pri:hover { filter: brightness(1.08); }
+.btn.good { background: var(--good); color: #fff; border-color: transparent; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.sm { height: 32px; padding: 0 11px; font-size: 13px; border-radius: 10px; }
+.btn.icon { width: 38px; padding: 0; justify-content: center; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.in { height: 40px; border: 1px solid var(--line-2); border-radius: 11px; background: var(--surface); padding: 0 12px; min-width: 0; }
+.in.sm { height: 34px; border-radius: 9px; padding: 0 9px; }
+textarea.in { height: auto; padding: 10px 12px; resize: vertical; width: 100%; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 6px 12px; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+/* ---------- cards ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px; }
+.card h2 { font-size: 19px; }
+.card h3 { font-size: 16px; }
+.card-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.card-h .sp { min-width: 8px; }
+.grid { display: grid; gap: 16px; }
+.g-home { grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); align-items: start; }
+@media (max-width: 900px) { .g-home { grid-template-columns: 1fr; } }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.span2 { grid-column: span 2; }
+@media (max-width: 900px) { .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g2 { grid-template-columns: 1fr; } .span2 { grid-column: auto; } }
+@media (max-width: 560px) { .g3 { grid-template-columns: 1fr; } }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.pill.ok { background: var(--good-soft); color: var(--good-text); }
+.pill.edge { background: var(--warn-soft); color: var(--warn-text); }
+.pill.below { background: var(--bad-soft); color: var(--bad-text); }
+.pill.info { background: var(--accent-soft); color: var(--accent); }
+.dot { width: 10px; height: 10px; border-radius: 4px; display: inline-block; flex: none; }
+
+.kpi { padding: 16px 18px; }
+.kpi .k { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.kpi .v { font: 700 30px/1.1 var(--display); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.kpi .s { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
+
+/* ---------- header ---------- */
+.top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 22px var(--display); letter-spacing: -.02em; }
+.brand svg { width: 30px; height: 30px; }
+.who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--display); color: #fff; background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); flex: none; }
+.who-t { min-width: 0; line-height: 1.2; }
+.who-t b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.who-t span { font-size: 11.5px; color: var(--ink-3); }
+.clock { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--surface-2); font: 600 12.5px var(--mono); border: 0; color: var(--ink-2); white-space: nowrap; }
+.tabs { display: flex; gap: 4px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { flex: none; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 14px; padding: 7px 14px; border-radius: 999px; display: inline-flex; gap: 7px; align-items: center; }
+.tabs a:hover { background: var(--surface-2); color: var(--ink); }
+.tabs a.on { background: var(--ink); color: var(--bg); }
+@media (max-width: 720px) {
+  .top { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+  .who-t, .hide-m, .tabs a.hide-m { display: none; }
+  .tabs.bottom-on { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; gap: 0; }
+  .tabs.bottom-on a { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 8px; border-radius: 12px; }
+  .tabs.bottom-on a.on { background: var(--accent-soft); color: var(--accent); }
+  body.has-bottom { padding-bottom: 76px; }
+}
+.demo-strip { background: repeating-linear-gradient(135deg, var(--warn-soft) 0 12px, color-mix(in srgb, var(--warn-soft) 70%, var(--surface)) 12px 24px); color: var(--warn-text); font-size: 12.5px; font-weight: 600; text-align: center; padding: 5px 12px; }
+
+main { padding-top: 22px; padding-bottom: 40px; }
+.page-h { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.page-h h1 { font-size: clamp(24px, 4vw, 32px); }
+.page-h p { color: var(--ink-2); }
+.foot { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: 18px; padding-bottom: 28px; color: var(--ink-3); font-size: 12.5px; border-top: 1px solid var(--line); }
+.foot button { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 0; }
+
+/* ---------- landing ---------- */
+.land { position: relative; overflow: hidden; }
+.land-hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: center; padding: 40px 0 24px; }
+@media (max-width: 860px) { .land-hero { grid-template-columns: 1fr; padding-top: 22px; } }
+.eyebrow { display: inline-flex; gap: 8px; align-items: center; font: 600 12.5px var(--mono); color: var(--accent); background: var(--accent-soft); padding: 5px 11px; border-radius: 999px; }
+.land h1 { font-size: clamp(38px, 7vw, 72px); line-height: .98; letter-spacing: -.035em; margin: 16px 0 16px; }
+.land h1 em { font-style: normal; background: linear-gradient(100deg, var(--hero-a), var(--hero-b) 55%, var(--hero-c)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.land .lede { font-size: 17px; color: var(--ink-2); max-width: 520px; }
+.tickboard { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; padding: 18px; background: var(--surface); border-radius: 24px; border: 1px solid var(--line); box-shadow: var(--shadow-lg); transform: rotate(-2deg); }
+.tickboard i { aspect-ratio: 1; border-radius: 6px; background: var(--surface-2); display: block; animation: tick 6s infinite; }
+.tickboard i.a { animation-name: tickA; }
+@keyframes tick { 0%, 15% { background: var(--surface-2); } 25%, 85% { background: var(--good); } 100% { background: var(--surface-2); } }
+@keyframes tickA { 0%, 15% { background: var(--surface-2); } 25%, 85% { background: var(--bad); } 100% { background: var(--surface-2); } }
+.tick-cap { display: flex; justify-content: space-between; margin-top: 14px; font: 600 12px var(--mono); color: var(--ink-3); transform: rotate(-2deg); padding: 0 10px; }
+.roles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 26px 0 10px; }
+@media (max-width: 980px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .roles { grid-template-columns: 1fr; } }
+.role { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.role:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--line-2); }
+.role .glyph { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; margin-bottom: 14px; }
+.role h3 { font-size: 18px; }
+.role p { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.role .go { position: absolute; right: 16px; top: 18px; color: var(--ink-3); transition: transform .18s; }
+.role:hover .go { transform: translateX(3px); color: var(--ink); }
+.picker { margin-top: 14px; }
+.acct-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 360px; overflow: auto; padding: 2px; }
+.acct { display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface-3); border-radius: 14px; padding: 10px; }
+.acct:hover { border-color: var(--accent); }
+.acct b { display: block; font-size: 14px; }
+.acct span { font-size: 12px; color: var(--ink-3); }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+@media (max-width: 760px) { .features { grid-template-columns: 1fr; } }
+.feature { padding: 18px; border-radius: 18px; background: var(--surface-3); border: 1px dashed var(--line-2); }
+.feature b { font-family: var(--display); font-size: 16px; display: block; margin-bottom: 4px; }
+.feature p { font-size: 13.5px; color: var(--ink-2); }
+
+/* ---------- student hero ---------- */
+.hero { position: relative; overflow: hidden; border-radius: 26px; padding: 26px; color: #fff; background: radial-gradient(120% 140% at 0% 0%, var(--hero-a) 0%, var(--hero-b) 55%, var(--hero-c) 100%); box-shadow: var(--shadow-lg); display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
+.hero::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 28px), repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 28px); mask-image: linear-gradient(120deg, transparent 30%, #000); pointer-events: none; }
+.hero h1 { font-size: clamp(24px, 4vw, 34px); }
+.hero p { color: rgba(255, 255, 255, .85); }
+.hero .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.hero .chip { background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .22); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.hero .chip b { font-family: var(--display); font-size: 15px; }
+@media (max-width: 620px) { .hero { grid-template-columns: 1fr; justify-items: start; padding: 20px; } }
+.ring { position: relative; width: 168px; height: 168px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .trk { stroke: rgba(255, 255, 255, .18); }
+.ring .val { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset 1.4s cubic-bezier(.2, .8, .2, 1); }
+.ring .thr { stroke: #ffd25a; }
+.ring .c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring .c b { font: 700 40px/1 var(--display); letter-spacing: -.03em; }
+.ring .c span { font-size: 12px; opacity: .8; margin-top: 4px; }
+
+/* ---------- bunk runway ---------- */
+.runways { display: grid; gap: 10px; }
+.rw { display: grid; grid-template-columns: 92px 1fr 128px; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--surface-3); border: 1px solid var(--line); }
+@media (max-width: 620px) { .rw { grid-template-columns: 1fr auto; } .rw .strip { grid-column: 1 / -1; grid-row: 2; } }
+.rw .nm { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+.rw .nm small { display: block; font-weight: 500; color: var(--ink-3); font-size: 11.5px; }
+.strip { position: relative; height: 34px; border-radius: 10px; background: var(--surface-2); overflow: hidden; display: flex; gap: 2px; padding: 4px; }
+.strip::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; border-top: 2px dashed color-mix(in srgb, var(--ink-3) 40%, transparent); }
+.strip i { position: relative; flex: 1; border-radius: 4px; background: var(--line-2); opacity: .55; transform-origin: left; animation: grow .6s both; }
+.strip i.free { background: var(--good); opacity: 1; }
+.strip i.must { background: var(--bad); opacity: .85; }
+.strip i.att { background: var(--ink-3); opacity: .35; }
+@keyframes grow { from { transform: scaleX(0); opacity: 0; } }
+.strip .plane { position: absolute; top: 50%; width: 26px; height: 26px; margin-top: -13px; margin-left: -13px; color: var(--ink); transition: left 1.2s cubic-bezier(.2, .8, .2, 1); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+.rw .say { text-align: right; line-height: 1.15; }
+.rw .say b { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
+.rw .say span { display: block; font-size: 11.5px; color: var(--ink-3); }
+.rw.below .say b { color: var(--bad-text); }
+.rw.edge .say b { color: var(--warn-text); }
+.rw.ok .say b { color: var(--good-text); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* ---------- today timeline ---------- */
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line); border-radius: 2px; }
+.tl-it { position: relative; display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; margin-bottom: 6px; transition: background .2s; }
+.tl-it::before { content: ""; position: absolute; left: -20px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line-2); }
+.tl-it.past::before { background: var(--line-2); }
+.tl-it.now { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tl-it.now::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); animation: pulse 1.8s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); } }
+.tl-it .t { font: 600 12px var(--mono); color: var(--ink-3); }
+.tl-it .s { font-weight: 700; display: flex; gap: 8px; align-items: center; }
+.tl-it .s small { font-weight: 500; color: var(--ink-3); }
+.tl-it.free .s { color: var(--ink-3); font-weight: 500; }
+.tl-brk { font-size: 11.5px; color: var(--ink-3); padding: 2px 12px 8px; font-family: var(--mono); }
+.nowline { font: 600 11px var(--mono); color: var(--accent); }
+
+/* ---------- targets ---------- */
+.slider { width: 100%; accent-color: var(--accent); height: 28px; }
+.bigval { font: 700 44px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.need { display: grid; grid-template-columns: 70px 1fr 64px; gap: 12px; align-items: center; padding: 6px 0; }
+.need .bar { position: relative; height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+.need .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--accent); transition: width .25s; }
+.need .bar i.hard { background: var(--warn); }
+.need .bar i.no { background: var(--bad); }
+.need .bar .pass { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink-3); left: 35%; }
+.need .v { text-align: right; font: 700 15px var(--display); font-variant-numeric: tabular-nums; }
+
+/* ---------- tables ---------- */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tbl th, .tbl td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.tbl th { font-size: 12px; color: var(--ink-2); background: var(--surface-3); font-weight: 600; position: sticky; top: 0; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td.r, .tbl th.r { text-align: right; }
+.tbl tbody tr:hover { background: var(--surface-3); }
+.tbl .in.sm { width: 74px; text-align: right; }
+.tbl tr.click { cursor: pointer; }
+
+/* ---------- calendar ---------- */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal .h { font: 600 11px var(--mono); color: var(--ink-3); text-align: center; padding-bottom: 2px; }
+.cal .d { position: relative; aspect-ratio: 1 / .9; border-radius: 12px; background: var(--surface-3); border: 1px solid var(--line); padding: 6px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; justify-content: space-between; min-height: 48px; }
+.cal .d.x { visibility: hidden; }
+.cal .d.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal .d .lb { font-size: 10px; font-weight: 600; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cal .d.off { background: var(--warn-soft); color: var(--warn-text); border-color: transparent; }
+.cal .d.test { background: color-mix(in srgb, var(--accent-2) 16%, var(--surface)); color: var(--accent-2); border-color: transparent; }
+.cal .d.event { background: var(--good-soft); color: var(--good-text); border-color: transparent; }
+.cal .d.wk { background: transparent; border-style: dashed; color: var(--ink-3); }
+.cal .bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
+.cal .bar b { background: var(--good); }
+.cal .bar s { background: var(--bad); }
+@media (max-width: 560px) { .cal .d .lb { display: none; } .cal { gap: 4px; } }
+
+/* ---------- teacher: seat grid ---------- */
+.sess-list { display: grid; gap: 8px; }
+.sess { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--surface-3); border: 1px solid var(--line); text-align: left; width: 100%; }
+.sess:hover { border-color: var(--accent); }
+.sess.now { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sess .t { font: 600 12px var(--mono); color: var(--ink-3); }
+.board { max-width: 720px; margin-left: auto; margin-right: auto; text-align: center; font: 600 11px var(--mono); letter-spacing: .25em; color: var(--ink-3); border: 1px dashed var(--line-2); border-radius: 10px; padding: 6px; margin-bottom: 14px; }
+.seats { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr) 14px repeat(4, 1fr); gap: 7px; user-select: none; -webkit-user-select: none; }
+.seats .aisle { grid-column: 5; }
+.seat { aspect-ratio: 1; border-radius: 12px; border: 1.5px dashed var(--line-2); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 15px var(--display); color: var(--ink-2); padding: 0; position: relative; transition: background .25s, border-color .25s, color .25s, transform .1s; touch-action: manipulation; }
+.seat small { font: 500 9.5px var(--body); color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
+.seat:active { transform: scale(.92); }
+.seat.p { background: var(--good-soft); border: 1.5px solid var(--good); color: var(--good-text); }
+.seat.a { background: var(--bad); border: 1.5px solid var(--bad); color: #fff; }
+.seat.a small { color: rgba(255, 255, 255, .85); }
+.seat.a::after { content: "✕"; position: absolute; top: 3px; right: 6px; font-size: 10px; }
+@media (max-width: 520px) { .seats { gap: 4px; grid-template-columns: repeat(4, 1fr) 6px repeat(4, 1fr); } .seat { border-radius: 9px; font-size: 13px; } .seat small { display: none; } }
+.take-bar { position: sticky; bottom: 0; z-index: 20; margin-top: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+body.has-bottom .take-bar { bottom: 76px; }
+.count { display: flex; gap: 14px; font-size: 13px; font-weight: 600; }
+.count b { font: 700 20px var(--display); }
+
+/* ---------- heatmap ---------- */
+.heat { display: grid; gap: 4px; }
+.heat .hh { font: 600 11.5px var(--body); color: var(--ink-2); text-align: center; padding: 4px 2px; }
+.heat .rh { font-weight: 700; font-size: 13px; display: flex; align-items: center; padding-right: 8px; white-space: nowrap; }
+.heat .cell { position: relative; border: 0; border-radius: 8px; min-height: 48px; font: 700 13px var(--display); font-variant-numeric: tabular-nums; transition: transform .12s, box-shadow .12s; }
+.heat .cell:hover, .heat .cell.sel { transform: scale(1.06); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); z-index: 2; }
+.heat .cell .flag { position: absolute; top: 3px; right: 4px; font-size: 10px; }
+.heat-legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); margin-top: 12px; flex-wrap: wrap; }
+.heat-legend .sw { display: flex; }
+.heat-legend .sw i { width: 26px; height: 10px; }
+.heat-legend .sw i:first-child { border-radius: 4px 0 0 4px; }
+.heat-legend .sw i:last-child { border-radius: 0 4px 4px 0; }
+.tip { position: fixed; z-index: 90; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; padding: 8px 10px; border-radius: 10px; box-shadow: var(--shadow-lg); max-width: 240px; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+
+/* ---------- mentor ---------- */
+.mentee { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--surface-3); border: 1px solid var(--line); text-align: left; width: 100%; }
+.mentee:hover { border-color: var(--accent); }
+.mentee .spark { width: 90px; height: 28px; }
+.spark path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark line { stroke: var(--ink-3); stroke-dasharray: 2 3; }
+
+/* ---------- sheet (side panel / bottom sheet) ---------- */
+.sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(8, 12, 20, .45); animation: fade .2s; }
+.sheet { position: fixed; z-index: 61; right: 0; top: 0; bottom: 0; width: min(520px, 100%); background: var(--surface); box-shadow: var(--shadow-lg); padding: 20px; overflow: auto; animation: slide .28s cubic-bezier(.2, .8, .2, 1); }
+@media (max-width: 620px) { .sheet { top: auto; left: 0; width: 100%; max-height: 88vh; border-radius: 22px 22px 0 0; animation-name: rise; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+@keyframes rise { from { transform: translateY(60px); opacity: 0; } }
+
+/* ---------- upload / approval ---------- */
+.drop { border: 2px dashed var(--line-2); border-radius: 18px; padding: 26px; text-align: center; background: var(--surface-3); transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.steps { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.steps span { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); }
+.steps span.on { background: var(--accent); color: var(--accent-ink); }
+.steps span.done { background: var(--good-soft); color: var(--good-text); }
+.ttg { display: grid; gap: 4px; font-size: 12px; }
+.ttg .c { padding: 7px 6px; border-radius: 8px; background: var(--surface-3); text-align: center; font-weight: 700; border: 1px solid var(--line); min-height: 34px; }
+.ttg .c.hd { background: transparent; border: 0; color: var(--ink-3); font: 600 11px var(--mono); }
+.ttg .c.bad { background: var(--bad-soft); color: var(--bad-text); border-color: var(--bad); }
+.ttg .c.chg { box-shadow: inset 0 0 0 2px var(--accent); }
+.ttg .c.free { color: var(--ink-3); font-weight: 500; }
+
+.empty { text-align: center; padding: 30px 10px; color: var(--ink-3); }
+.empty b { display: block; color: var(--ink); font-family: var(--display); font-size: 17px; margin-bottom: 4px; }
+
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; z-index: 100; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); transition: opacity .2s, transform .2s; pointer-events: none; max-width: calc(100% - 32px); }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+body.has-bottom #toast { bottom: 90px; }
+
+/* ---------- credits ---------- */
+.credits { position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 90% at 50% 110%, #2a1a6e 0%, #0a0d1f 55%, #05060d 100%); color: #fff; overflow: hidden; animation: fade .6s; }
+.credits canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.credits .roll { position: absolute; left: 0; right: 0; top: 100%; text-align: center; padding: 0 20px; animation: roll 34s linear forwards; }
+.credits .roll.still { animation: none; top: 8%; }
+@keyframes roll { to { transform: translateY(calc(-100% - 100vh)); } }
+.credits h2 { font-size: clamp(40px, 8vw, 84px); letter-spacing: -.04em; background: linear-gradient(100deg, #9fb2ff, #d4b8ff 50%, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.credits .blk { margin: 0 auto 64px; max-width: 560px; }
+.credits .role-t { font: 600 12px var(--mono); letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 255, 255, .55); margin-bottom: 8px; }
+.credits .nm { font: 700 clamp(26px, 5vw, 44px)/1.1 var(--display); letter-spacing: -.02em; }
+.credits .nm.star { font-size: clamp(36px, 8vw, 68px); background: linear-gradient(100deg, #fff, #ffd98a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.credits .sub { color: rgba(255, 255, 255, .7); margin-top: 8px; font-size: 15px; }
+.credits .ctl { position: absolute; z-index: 2; right: 16px; top: 16px; display: flex; gap: 8px; }
+.credits .ctl button { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); color: #fff; height: 36px; padding: 0 14px; border-radius: 10px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .credits .roll { animation: none; top: 8%; position: relative; }
+  .credits { overflow: auto; }
+}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">Present needs JavaScript turned on.</p></noscript>
-<script src="src/core.js"></script>
-<script src="portal/data.js"></script>
-<script src="portal/app.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Present: data + calculation engine (pure functions, no DOM)
+   ===================================================================== */
+
+/* ---------- constants ---------- */
+const RANGE_START = '2026-08-31';
+const RANGE_END = '2027-01-01';
+// Totals printed on the college calendar, kept for the "calendar check" card.
+const COLLEGE = { working: 91, teaching: 77, byDay: [16, 15, 15, 16, 15] };
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WDL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* kind: class = timetable classes run, off = whole day ignored, event = college programme (full credit if you attended) */
+const TYPES = {
+  regular:  { label: 'Regular day',                   code: '',    kind: 'class' },
+  holiday:  { label: 'Holiday',                       code: 'H',   kind: 'off' },
+  declared: { label: 'Declared holiday',              code: 'DH',  kind: 'off' },
+  test:     { label: 'Internal test',                 code: 'T',   kind: 'off' },
+  labtest:  { label: 'Lab test',                      code: 'LT',  kind: 'off' },
+  event:    { label: 'College event / programme',     code: 'EV',  kind: 'event' },
+  testatt:  { label: 'Test attendance',               code: 'TA',  kind: 'class' },
+  bluebook: { label: 'Blue book verification',        code: 'BV',  kind: 'class' },
+  asd:      { label: 'Attendance & sessional display', code: 'ASD', kind: 'class' },
+  feedback: { label: 'Faculty feedback',              code: 'FB',  kind: 'class' },
+  noclass:  { label: 'No classes',                    code: '',    kind: 'off' }
+};
+const TYPE_ORDER = ['regular', 'holiday', 'declared', 'test', 'labtest', 'event', 'testatt', 'bluebook', 'asd', 'feedback', 'noclass'];
+
+/* ---------- date helpers (ISO keys: YYYY-MM-DD, local time) ---------- */
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dateOf(k) { const p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function addDays(k, n) { const d = dateOf(k); d.setDate(d.getDate() + n); return keyOf(d); }
+function wd(k) { return (dateOf(k).getDay() + 6) % 7; } // Mon=0 .. Sun=6
+function inRange(k) { return k >= RANGE_START && k <= RANGE_END; }
+function clampKey(k) { return k < RANGE_START ? RANGE_START : (k > RANGE_END ? RANGE_END : k); }
+let _days = null;
+function allDays() {
+  if (_days) return _days;
+  _days = [];
+  for (let k = RANGE_START; k <= RANGE_END; k = addDays(k, 1)) _days.push(k);
+  return _days;
+}
+function fmtDate(k, withYear) {
+  const d = dateOf(k);
+  return WD[wd(k)] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (withYear ? ' ' + d.getFullYear() : '');
+}
+
+/* ---------- default subjects, periods, timetable ---------- */
+const DEFAULT_SUBJECTS = [
+  { id: 'maths', short: 'MATHS', code: '25BMAME101', name: 'Differential Calculus & Linear Algebra', faculty: 'Dr. Venkataramana B S', credits: 1, color: 0 },
+  { id: 'chem', short: 'CHEM', code: '25BCHME102', name: 'Applied Chemistry for Advanced Metal Protection and Sustainable Energy Systems', faculty: 'Mrs. Shylaja K R', credits: 1, color: 1 },
+  { id: 'ai', short: 'AI', code: '25BETCK103', name: 'Introduction to AI and Applications', faculty: 'Mr. Swaroop Gannamani', credits: 1, color: 2 },
+  { id: 'iem', short: 'IEM', code: '25BESC104G', name: 'Introduction to Engineering Mechanics', faculty: 'Mr. Saviraj A S', credits: 1, color: 3 },
+  { id: 'pp', short: 'PP', code: '25BPLC105A + 25BPLL109A', name: 'Introduction to Python Programming (theory + lab)', faculty: 'Dr. Anil Kumar A', credits: 1, color: 4 },
+  { id: 'eng', short: 'ENG', code: '25BCPSK106', name: 'Communicative & Professional Writing Skills in English', faculty: 'Mrs. Anuradha M V', credits: 1, color: 5 },
+  { id: 'ic', short: 'IC', code: '25BICOK107', name: 'Indian Constitution & Engineering Ethics', faculty: 'Mrs. Anuradha M V', credits: 1, color: 6 },
+  { id: 'idt', short: 'IDT', code: '25BICOK108', name: 'Innovation and Design Thinking Lab (Project-Based Learning)', faculty: 'Mr. Abhishek P', credits: 1, color: 7 }
+];
+const DEFAULT_PERIODS = [
+  { id: 'p1', label: '1', time: '8:30 - 9:25', brk: '' },
+  { id: 'p2', label: '2', time: '9:25 - 10:20', brk: 'Break 10:20 - 10:35' },
+  { id: 'p3', label: '3', time: '10:35 - 11:30', brk: '' },
+  { id: 'p4', label: '4', time: '11:30 - 12:25', brk: 'Lunch 12:25 - 1:15' },
+  { id: 'p5', label: '5', time: '1:15 - 2:10', brk: '' },
+  { id: 'p6', label: '6', time: '2:10 - 3:05', brk: '' },
+  { id: 'p7', label: '7', time: '3:05 - 4:00', brk: '' }
+];
+function _S(id) { return { k: 's', s: id }; }
+function _N(l) { return { k: 'n', l: l }; }
+const _LAB_THU = { k: 'b', m: { K1: 'chem', K2: 'pp' } };
+const _LAB_FRI = { k: 'b', m: { K1: 'pp', K2: 'chem' } };
+/* slot kinds: s = one subject, b = batch-wise lab (batch -> subject), n = not counted (T, LIB, free) */
+const DEFAULT_TT = {
+  0: { p1: _S('ai'), p2: _S('chem'), p3: _S('pp'), p4: _S('maths'), p5: _S('idt'), p6: _S('idt'), p7: _N('T') },
+  1: { p1: _S('pp'), p2: _S('ic'), p3: _S('ai'), p4: _S('chem'), p5: _S('maths'), p6: _S('iem'), p7: _N('LIB') },
+  2: { p1: _S('iem'), p2: _S('maths'), p3: _S('pp'), p4: _S('ai'), p5: _S('ai'), p6: _S('chem'), p7: _N('LIB') },
+  3: { p1: _S('pp'), p2: _S('maths'), p3: _LAB_THU, p4: _LAB_THU, p5: _S('chem'), p6: _S('iem'), p7: _S('eng') },
+  4: { p1: _S('chem'), p2: _S('eng'), p3: _LAB_FRI, p4: _LAB_FRI, p5: _S('maths'), p6: _S('iem'), p7: _N('T') }
+};
+
+/* ---------- the college calendar (Aug 31 2026 to Jan 1 2027) ----------
+   [date, type, label, {code, tt (timetable weekday 0=Mon), note}]  */
+const NOTE_SAT = function (d) { return 'Follows the ' + d + ' timetable (calendar remark).'; };
+const CAL = [
+  ['2026-08-31', 'regular', 'Commencement of classes'],
+  ['2026-09-05', 'holiday', ''],
+  ['2026-09-12', 'regular', '', { tt: 2, note: NOTE_SAT('Wednesday') }],
+  ['2026-09-14', 'holiday', 'Ganesha Chaturthi'],
+  ['2026-09-19', 'declared', ''],
+  ['2026-09-24', 'regular', '', { note: 'The calendar remarks list "First Faculty Feed Back" on this date; the grid itself marks it on 27 Oct.' }],
+  ['2026-09-26', 'regular', '', { tt: 1, note: NOTE_SAT('Tuesday') }],
+  ['2026-10-02', 'holiday', 'Gandhi Jayanthi'],
+  ['2026-10-03', 'declared', ''],
+  ['2026-10-07', 'testatt', 'Test attendance'],
+  ['2026-10-08', 'event', 'AIML Dept Hackathon'],
+  ['2026-10-09', 'event', 'AIML Dept Hackathon'],
+  ['2026-10-10', 'holiday', 'Mahalaya Amavasya'],
+  ['2026-10-14', 'test', 'Internal Test 1', { code: 'T1' }],
+  ['2026-10-15', 'test', 'Internal Test 1', { code: 'T1' }],
+  ['2026-10-16', 'test', 'Internal Test 1', { code: 'T1' }],
+  ['2026-10-17', 'declared', ''],
+  ['2026-10-20', 'holiday', 'Maha Navami & Ayudha Pooja'],
+  ['2026-10-21', 'holiday', 'Vijayadashami'],
+  ['2026-10-24', 'bluebook', 'Blue Book Verification', { tt: 3, note: NOTE_SAT('Thursday') }],
+  ['2026-10-27', 'feedback', 'First Faculty Feed Back', { code: 'FFB1' }],
+  ['2026-10-31', 'regular', '', { tt: 0, note: 'No timetable is printed for this Saturday. The Monday timetable is assumed because that reproduces the college\'s own weekday totals (16/15/15/16/15). Change it below if your class followed another day.' }],
+  ['2026-11-07', 'declared', ''],
+  ['2026-11-10', 'holiday', 'Balipadyami'],
+  ['2026-11-14', 'testatt', 'Test attendance', { tt: 4, note: NOTE_SAT('Friday') }],
+  ['2026-11-18', 'test', 'Internal Test 2', { code: 'T2' }],
+  ['2026-11-19', 'test', 'Internal Test 2', { code: 'T2' }],
+  ['2026-11-20', 'test', 'Internal Test 2', { code: 'T2' }],
+  ['2026-11-21', 'declared', ''],
+  ['2026-11-27', 'holiday', 'Kanakadasa Jayanthi'],
+  ['2026-11-28', 'bluebook', 'Blue Book Verification', { tt: 2, note: NOTE_SAT('Wednesday') }],
+  ['2026-12-01', 'feedback', 'Second Faculty Feed Back', { code: 'FFB2' }],
+  ['2026-12-03', 'testatt', 'Test attendance'],
+  ['2026-12-05', 'holiday', ''],
+  ['2026-12-12', 'regular', '', { tt: 4, note: NOTE_SAT('Friday') }],
+  ['2026-12-18', 'testatt', 'Test attendance'],
+  ['2026-12-19', 'declared', ''],
+  ['2026-12-21', 'test', 'Internal Test 3', { code: 'T3' }],
+  ['2026-12-22', 'test', 'Internal Test 3', { code: 'T3' }],
+  ['2026-12-23', 'test', 'Internal Test 3', { code: 'T3' }],
+  ['2026-12-24', 'labtest', 'Lab test'],
+  ['2026-12-25', 'holiday', 'Christmas'],
+  ['2026-12-26', 'labtest', 'Lab test'],
+  ['2026-12-28', 'labtest', 'Lab test'],
+  ['2026-12-29', 'labtest', 'Lab test'],
+  ['2026-12-30', 'labtest', 'Lab test'],
+  ['2026-12-31', 'asd', 'Attendance & sessional display'],
+  ['2027-01-01', 'regular', 'Last working day']
+];
+const DEF = {};
+CAL.forEach(function (r) {
+  const k = r[0], x = r[3] || {}, w = wd(k);
+  DEF[k] = { type: r[1], label: r[2] || '', code: x.code || '', tt: x.tt !== undefined ? x.tt : (w < 5 ? w : null), note: x.note || '' };
+});
+function getBase(k) {
+  if (DEF[k]) return DEF[k];
+  const w = wd(k);
+  return w >= 5 ? { type: 'noclass', label: '', code: '', tt: null, note: '' } : { type: 'regular', label: '', code: '', tt: w, note: '' };
+}
+
+/* ---------- state ---------- */
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function defaultState() {
+  return {
+    v: 1,
+    profile: { name: '', usn: '', sem: 'Odd semester, 2026-27', college: '' },
+    settings: { threshold: 85, batch: 'K1', batches: ['K1', 'K2'], asOf: 'today', theme: '' },
+    subjects: clone(DEFAULT_SUBJECTS),
+    periods: clone(DEFAULT_PERIODS),
+    tt: clone(DEFAULT_TT),
+    days: {},
+    marks: {},
+    targets: { cgpa: 9, mode: 'ext', exp: 70, pend: 'same', intT: 20, apT: 20 }
+  };
+}
+/* Returns a usable state from untrusted JSON, or null. */
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
+  if (!Array.isArray(raw.subjects) || !Array.isArray(raw.periods) || !raw.tt || typeof raw.tt !== 'object') return null;
+  const d = defaultState();
+  const S = {
+    v: 1,
+    profile: Object.assign(d.profile, raw.profile || {}),
+    settings: Object.assign(d.settings, raw.settings || {}),
+    subjects: raw.subjects.filter(function (s) { return s && typeof s.id === 'string'; }),
+    periods: raw.periods.filter(function (p) { return p && typeof p.id === 'string'; }),
+    tt: raw.tt,
+    days: raw.days && typeof raw.days === 'object' ? raw.days : {},
+    marks: raw.marks && typeof raw.marks === 'object' ? raw.marks : {},
+    targets: Object.assign(d.targets, raw.targets && typeof raw.targets === 'object' ? raw.targets : {})
+  };
+  for (let i = 0; i < 5; i++) if (!S.tt[i] || typeof S.tt[i] !== 'object') S.tt[i] = {};
+  if (!Array.isArray(S.settings.batches) || !S.settings.batches.length) S.settings.batches = ['K1', 'K2'];
+  if (S.settings.batches.indexOf(S.settings.batch) < 0) S.settings.batch = S.settings.batches[0];
+  const t = Number(S.settings.threshold);
+  S.settings.threshold = isFinite(t) && t > 0 && t <= 100 ? t : 85;
+  return S;
+}
+
+/* ---------- effective day ---------- */
+function eff(S, k) {
+  const b = getBase(k), o = S.days[k] || {};
+  const type = (o.type !== undefined && TYPES[o.type]) ? o.type : b.type;
+  const T = TYPES[type];
+  const same = type === b.type;
+  return {
+    key: k, type: type, kind: T.kind,
+    label: o.label !== undefined ? o.label : (same ? b.label : ''),
+    code: o.code !== undefined ? o.code : (same && b.code ? b.code : T.code),
+    tt: o.tt !== undefined ? o.tt : b.tt,
+    att: o.att !== false,
+    slots: o.slots || {},
+    extras: o.extras || [],
+    base: b, ov: o
+  };
+}
+function subjectExists(S, id) { return S.subjects.some(function (s) { return s.id === id; }); }
+function subj(S, id) { for (let i = 0; i < S.subjects.length; i++) if (S.subjects[i].id === id) return S.subjects[i]; return null; }
+function resolveSlot(S, slot) {
+  if (!slot) return null;
+  if (slot.k === 's') return subjectExists(S, slot.s) ? slot.s : null;
+  if (slot.k === 'b') { const id = slot.m && slot.m[S.settings.batch]; return id && subjectExists(S, id) ? id : null; }
+  return null;
+}
+function dayPeriods(S, e) {
+  if (e.tt === null || e.tt === undefined || !S.tt[e.tt]) return [];
+  return S.periods.map(function (p) {
+    const slot = S.tt[e.tt][p.id];
+    return { p: p, slot: slot, subj: resolveSlot(S, slot), st: e.slots[p.id] || null };
+  });
+}
+
+/* ---------- attendance tally ----------
+   Rules (from the brief):
+   - holiday / test / lab test / no-class day: whole day ignored
+   - cancelled class: ignored
+   - class taken by another subject/faculty: credit goes to THAT subject; the scheduled one is untouched
+   - college event day: every counted period is credited if you attended college that day  */
+function tally(S, upto) {
+  const per = {};
+  S.subjects.forEach(function (s) { per[s.id] = { held: 0, att: 0, cancelled: 0, replacedIn: 0, replacedOut: 0 }; });
+  const tot = { held: 0, att: 0, cancelled: 0 };
+  let teachingDays = 0, absentDays = 0;
+  function add(id, present, c) {
+    if (!per[id]) return;
+    per[id].held++; tot.held++; c.held++;
+    if (present) { per[id].att++; tot.att++; c.att++; }
+  }
+  const days = allDays();
+  for (let i = 0; i < days.length; i++) {
+    const k = days[i];
+    if (k > upto) break;
+    const e = eff(S, k), c = { held: 0, att: 0 };
+    if (e.kind !== 'off') {
+      const rows = dayPeriods(S, e);
+      for (let j = 0; j < rows.length; j++) {
+        const r = rows[j], st = r.st;
+        if (e.kind === 'event') { if (r.subj) add(r.subj, e.att, c); continue; }
+        if (st && st.x === 'c') { if (r.subj) { per[r.subj].cancelled++; tot.cancelled++; } continue; }
+        if (st && st.x === 's') {
+          if (r.subj) per[r.subj].replacedOut++;
+          if (st.sub && per[st.sub]) { per[st.sub].replacedIn++; add(st.sub, !st.abs, c); }
+          continue;
+        }
+        if (r.subj) add(r.subj, !(st && st.abs), c);
+      }
+    }
+    e.extras.forEach(function (x) { if (x && per[x.sub]) add(x.sub, !x.abs, c); });
+    if (c.held > 0) { teachingDays++; if (c.att === 0) absentDays++; }
+  }
+  return { per: per, tot: tot, teachingDays: teachingDays, absentDays: absentDays };
+}
+
+function pct(a, h) { return h > 0 ? a / h * 100 : null; }
+/* classes you must attend in a row to reach t% */
+function needToReach(a, h, t) {
+  const f = t / 100;
+  if (h === 0 || a / h >= f - 1e-12) return 0;
+  if (f >= 1) return Infinity;
+  return Math.max(0, Math.ceil((f * h - a) / (1 - f) - 1e-9));
+}
+/* classes you can skip in a row and still be at or above t% */
+function canSkip(a, h, t) {
+  const f = t / 100;
+  if (f <= 0) return Infinity;
+  return Math.max(0, Math.floor(a / f - h + 1e-9));
+}
+function statusOf(a, h, t) {
+  if (h === 0) return 'none';
+  if (a / h < t / 100 - 1e-12) return 'below';
+  return canSkip(a, h, t) <= 1 ? 'edge' : 'ok';
+}
+function resolveAsOf(S, today) {
+  const a = S.settings.asOf;
+  if (a === 'end') return RANGE_END;
+  if (a && a !== 'today') return clampKey(a);
+  if (today < RANGE_START) return addDays(RANGE_START, -1);
+  return today > RANGE_END ? RANGE_END : today;
+}
+function analyze(S, today) {
+  const asOf = resolveAsOf(S, today), t = S.settings.threshold;
+  const cur = tally(S, asOf), end = tally(S, RANGE_END);
+  function build(c, e) {
+    const remaining = e.held - c.held;
+    const best = pct(c.att + remaining, c.held + remaining);
+    return {
+      held: c.held, att: c.att, missed: c.held - c.att, cancelled: c.cancelled || 0,
+      pct: pct(c.att, c.held), remaining: remaining,
+      planned: pct(e.att, e.held), best: best,
+      need: needToReach(c.att, c.held, t), skip: canSkip(c.att, c.held, t),
+      status: statusOf(c.att, c.held, t),
+      lost: best !== null && best < t - 1e-9
+    };
+  }
+  const rows = S.subjects.map(function (s) {
+    const r = build(cur.per[s.id], end.per[s.id]);
+    r.s = s; r.replacedIn = cur.per[s.id].replacedIn; r.replacedOut = cur.per[s.id].replacedOut;
+    return r;
+  });
+  const overall = build(cur.tot, end.tot);
+  return { asOf: asOf, rows: rows, overall: overall, teachingDays: cur.teachingDays, absentDays: cur.absentDays, threshold: t };
+}
+
+/* ---------- per-day summary (for the checklist headers) ---------- */
+function daySummary(S, k) {
+  const e = eff(S, k);
+  const r = { e: e, counted: 0, present: 0, absent: 0, cancelled: 0, replaced: 0, extras: e.extras.length };
+  if (e.kind === 'off') return r;
+  dayPeriods(S, e).forEach(function (x) {
+    const st = x.st;
+    if (e.kind === 'event') { if (x.subj) { r.counted++; if (e.att) r.present++; else r.absent++; } return; }
+    if (st && st.x === 'c') { if (x.subj) r.cancelled++; return; }
+    if (st && st.x === 's') { if (st.sub) { r.replaced++; r.counted++; if (st.abs) r.absent++; else r.present++; } return; }
+    if (x.subj) { r.counted++; if (st && st.abs) r.absent++; else r.present++; }
+  });
+  return r;
+}
+
+/* ---------- calendar check: totals for the current calendar ---------- */
+function calendarTotals(S) {
+  const byDay = [0, 0, 0, 0, 0];
+  let working = 0, teaching = 0;
+  allDays().forEach(function (k) {
+    const e = eff(S, k);
+    if (wd(k) === 6) return;
+    if (e.type !== 'holiday' && e.type !== 'declared' && e.type !== 'noclass') working++;
+    if (e.kind !== 'off') { teaching++; if (e.tt !== null && e.tt !== undefined && e.tt < 5) byDay[e.tt]++; }
+  });
+  return { working: working, teaching: teaching, byDay: byDay };
+}
+
+/* ---------- editing helpers ---------- */
+function dayOv(S, k) { if (!S.days[k]) S.days[k] = {}; return S.days[k]; }
+function slotOv(S, k, pid) { const o = dayOv(S, k); if (!o.slots) o.slots = {}; if (!o.slots[pid]) o.slots[pid] = {}; return o.slots[pid]; }
+function cleanDay(S, k) {
+  const o = S.days[k]; if (!o) return;
+  if (o.slots) {
+    Object.keys(o.slots).forEach(function (p) {
+      const s = o.slots[p];
+      if (!s.x && !s.abs) delete o.slots[p];
+      else if (s.x !== 's') { delete s.sub; if (s.x === 'c') delete s.abs; }
+    });
+    if (!Object.keys(o.slots).length) delete o.slots;
+  }
+  if (o.extras && !o.extras.length) delete o.extras;
+  if (o.att === true) delete o.att;
+  if (!Object.keys(o).length) delete S.days[k];
+}
+function setSlotPresent(S, k, pid, present) {
+  const s = slotOv(S, k, pid);
+  if (present) delete s.abs; else s.abs = true;
+  cleanDay(S, k);
+}
+function setSlotStatus(S, k, pid, x) {
+  const s = slotOv(S, k, pid);
+  if (!x) { delete s.x; delete s.sub; }
+  else { s.x = x; if (x === 'c') delete s.abs; if (x === 's' && s.sub === undefined) s.sub = ''; }
+  cleanDay(S, k);
+}
+function markWholeDay(S, k, present) {
+  const e = eff(S, k);
+  if (e.kind === 'event') { const o = dayOv(S, k); if (present) delete o.att; else o.att = false; cleanDay(S, k); return; }
+  dayPeriods(S, e).forEach(function (r) {
+    if (!r.subj && !(r.st && r.st.x === 's')) return;
+    if (r.st && r.st.x === 'c') return;
+    const s = slotOv(S, k, r.p.id);
+    if (present) delete s.abs; else s.abs = true;
+  });
+  cleanDay(S, k);
+}
+/* Prepone / postpone: move the day's special type (exam, holiday, event) to another date. */
+function moveEvent(S, src, dst) {
+  if (src === dst || !inRange(dst)) return false;
+  const e = eff(S, src);
+  const d = dayOv(S, dst);
+  d.type = e.type; d.label = e.label; d.code = e.code;
+  delete d.tt;
+  const s = dayOv(S, src);
+  s.type = wd(src) >= 5 ? 'noclass' : 'regular'; s.label = ''; delete s.code;
+  return true;
+}
+
+/* ---------- marks ---------- */
+function num(v) { if (v === '' || v === null || v === undefined) return null; const x = Number(v); return isFinite(x) ? x : null; }
+function markRow(m) {
+  m = m || {};
+  const ts = [num(m.ia1), num(m.ia2), num(m.ia3)].filter(function (x) { return x !== null; });
+  const nT = ts.length;
+  const internal = nT ? ts.reduce(function (a, b) { return a + b; }, 0) / nT : null; // average of the tests entered, out of 25
+  const a = num(m.asg), p = num(m.prj), e = num(m.ext);
+  const ext50 = e !== null ? e / 2 : null;
+  let sec = 0, max = 0;
+  if (nT) { sec += internal; max += 25; }
+  if (a !== null) { sec += a; max += 10; }
+  if (p !== null) { sec += p; max += 15; }
+  if (ext50 !== null) { sec += ext50; max += 50; }
+  const complete = nT === 3 && a !== null && p !== null && e !== null;
+  return {
+    internal: internal, nT: nT, a: a, p: p, e: e,
+    ap: (a !== null || p !== null) ? (a || 0) + (p || 0) : null,
+    ext50: ext50, complete: complete,
+    total: complete ? sec : null,
+    est: max ? sec / max * 100 : null, // out of 100; missing parts assumed at the same % as the entered ones
+    entered: max > 0
+  };
+}
+function cgpaOf(S) {
+  let sw = 0, sg = 0, nIncl = 0, nComplete = 0;
+  S.subjects.forEach(function (s) {
+    const w = Number(s.credits), wt = isFinite(w) && w > 0 ? w : 0;
+    if (!wt) return;
+    nIncl++;
+    const r = markRow(S.marks[s.id]);
+    if (r.est !== null) { sw += wt; sg += wt * r.est / 10; }
+    if (r.complete) nComplete++;
+  });
+  const proj = sw ? sg / sw : null;
+  return { projected: proj, final: (nIncl > 0 && nComplete === nIncl) ? proj : null, nIncl: nIncl, nComplete: nComplete };
+}
+/* Internals + assignment/project (out of 50). mode 'same': pending parts assumed at the same % as entered parts; 'zero': pending = 0. */
+function cieEstimate(m, mode) {
+  const r = markRow(m);
+  let sec = 0, max = 0;
+  if (r.nT) { sec += r.internal; max += 25; }
+  if (r.a !== null) { sec += r.a; max += 10; }
+  if (r.p !== null) { sec += r.p; max += 15; }
+  if (mode === 'zero') return { cie: sec, known: max > 0, complete: max === 50 };
+  return { cie: max ? sec / max * 50 : null, known: max > 0, complete: max === 50 };
+}
+const clamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+/* Target CGPA -> external marks needed (out of 100) for one subject */
+function neededExternal(T, cie) { return 2 * (10 * T - cie); }
+/* Target internal (out of 25): what the pending tests must average */
+function neededTests(m, target) {
+  const ts = [num(m && m.ia1), num(m && m.ia2), num(m && m.ia3)].filter(function (x) { return x !== null; });
+  const n = ts.length, sum = ts.reduce(function (a, b) { return a + b; }, 0), pend = 3 - n;
+  if (pend === 0) return { pending: 0, current: sum / 3, met: sum / 3 >= target - 1e-9 };
+  return { pending: pend, need: (3 * target - sum) / pend };
+}
+/* Target assignment + project (out of 25) */
+function neededAP(m, target) {
+  const r = markRow(m);
+  const got = (r.a || 0) + (r.p || 0);
+  const pendMax = (r.a === null ? 10 : 0) + (r.p === null ? 15 : 0);
+  const parts = [];
+  if (r.a === null) parts.push('Assignment /10');
+  if (r.p === null) parts.push('Project / class test / lab /15');
+  if (pendMax === 0) return { pendMax: 0, got: got, met: got >= target - 1e-9 };
+  return { pendMax: pendMax, got: got, need: target - got, parts: parts };
+}
+
+/* ---------- formatting ---------- */
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fp(n, d) { return n === null || n === undefined || !isFinite(n) ? '-' : n.toFixed(d === undefined ? 1 : d); }
+function fpw(n) { return n === null || n === undefined || !isFinite(n) ? '-' : (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)); }
+function fm(n) { if (n === null || n === undefined || !isFinite(n)) return '-'; const r = Math.round(n * 100) / 100; return String(r); }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+/* ---------- report (used by CSV, PDF, preview, copy) ---------- */
+function advice(r, t, unit) {
+  unit = unit || 'class';
+  const u = unit === 'class' ? ['class', 'classes'] : [unit, unit + 's'];
+  if (r.status === 'none') return 'No classes counted yet';
+  if (r.status === 'below') {
+    if (!isFinite(r.need)) return 'Cannot recover to ' + t + '%';
+    return 'Attend the next ' + plural(r.need, u[0], u[1]) + ' to reach ' + t + '%' + (r.lost ? ' (not reachable this semester)' : '');
+  }
+  if (r.skip >= 1) return 'Can skip the next ' + plural(r.skip, u[0], u[1]) + ' and stay at ' + t + '%+';
+  return 'No spare classes: skipping one drops you below ' + t + '%';
+}
+function adviceShort(r) {
+  if (r.status === 'none') return '-';
+  if (r.status === 'below') return isFinite(r.need) ? 'Attend next ' + r.need : 'Cannot recover';
+  return r.skip >= 1 ? 'Can skip ' + r.skip : 'None spare';
+}
+function buildReport(S, today) {
+  const A = analyze(S, today), t = S.settings.threshold;
+  const att = A.rows.map(function (r) { return { s: r.s, held: r.held, att: r.att, pct: r.pct, status: r.status, advice: advice(r, t), short: adviceShort(r) }; });
+  const marks = S.subjects.map(function (s) { return { s: s, r: markRow(S.marks[s.id]), m: S.marks[s.id] || {} }; });
+  const cg = cgpaOf(S);
+  const log = [];
+  allDays().forEach(function (k) {
+    if (k > A.asOf) return;
+    const e = eff(S, k), o = S.days[k];
+    if (!o) return;
+    if (o.type !== undefined && o.type !== e.base.type) log.push({ k: k, per: '-', sub: '-', note: 'Day changed from ' + TYPES[e.base.type].label + ' to ' + TYPES[e.type].label + (e.label ? ' (' + e.label + ')' : '') });
+    if (e.kind === 'event' && !e.att) log.push({ k: k, per: 'All', sub: '-', note: 'Event day: did not attend college (' + (e.label || 'event') + ')' });
+    if (e.kind === 'class') {
+      dayPeriods(S, e).forEach(function (x) {
+        const st = x.st; if (!st) return;
+        const nm = x.subj ? subj(S, x.subj).short : '-';
+        if (st.x === 'c') log.push({ k: k, per: x.p.label, sub: nm, note: 'Class cancelled (not counted)' });
+        else if (st.x === 's') {
+          const sb = st.sub ? subj(S, st.sub) : null;
+          log.push({ k: k, per: x.p.label, sub: nm, note: 'Replaced by ' + (sb ? sb.short : 'an untracked class') + (sb ? (st.abs ? ' (absent)' : ' (attended)') : ' (not counted)') });
+        } else if (st.abs && x.subj) log.push({ k: k, per: x.p.label, sub: nm, note: 'Absent' });
+      });
+    }
+    e.extras.forEach(function (x) { const sb = subj(S, x.sub); if (sb) log.push({ k: k, per: 'Extra', sub: sb.short, note: 'Extra class (' + (x.abs ? 'absent' : 'attended') + ')' }); });
+  });
+  return { A: A, att: att, marks: marks, cg: cg, log: log, t: t, today: today };
+}
+function csvCell(v) { const s = String(v === null || v === undefined ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function csvRow(a) { return a.map(csvCell).join(','); }
+function reportCSV(S, today) {
+  const R = buildReport(S, today), P = S.profile, rows = [];
+  rows.push(csvRow(['Present - attendance and marks summary']));
+  rows.push(csvRow(['Student', P.name])); rows.push(csvRow(['USN / roll no.', P.usn]));
+  rows.push(csvRow(['Semester', P.sem])); rows.push(csvRow(['College', P.college]));
+  rows.push(csvRow(['Batch', S.settings.batch])); rows.push(csvRow(['Counted until', fmtDate(R.A.asOf, true)]));
+  rows.push(csvRow(['Minimum attendance', R.t + '%'])); rows.push('');
+  rows.push(csvRow(['ATTENDANCE (hour-wise)']));
+  rows.push(csvRow(['Subject', 'Course code', 'Faculty', 'Hours held', 'Hours attended', 'Attendance %', 'Status', 'Note']));
+  R.att.forEach(function (r) { rows.push(csvRow([r.s.name, r.s.code, r.s.faculty, r.held, r.att, fp(r.pct, 2), statusLabel(r.status, R.t), r.advice])); });
+  const o = R.A.overall;
+  rows.push(csvRow(['Overall', '', '', o.held, o.att, fp(o.pct, 2), statusLabel(o.status, R.t), advice(o, R.t, 'hour')])); rows.push('');
+  rows.push(csvRow(['MARKS']));
+  rows.push(csvRow(['Subject', 'IA 1 /25', 'IA 2 /25', 'IA 3 /25', 'Internal /25', 'Assignment /10', 'Project-Test-Lab /15', 'Assign+Project /25', 'External /100', 'External /50', 'Total /100', 'Grade point', 'Weight']));
+  R.marks.forEach(function (x) {
+    const r = x.r, m = x.m;
+    rows.push(csvRow([x.s.name, m.ia1 === undefined ? '' : m.ia1, m.ia2 === undefined ? '' : m.ia2, m.ia3 === undefined ? '' : m.ia3, r.internal === null ? '' : fm(r.internal),
+      r.a === null ? '' : r.a, r.p === null ? '' : r.p, r.ap === null ? '' : fm(r.ap), r.e === null ? '' : r.e, r.ext50 === null ? '' : fm(r.ext50),
+      r.total === null ? '' : fm(r.total), r.total === null ? '' : fp(r.total / 10, 2), x.s.credits]));
+  });
+  rows.push(csvRow([R.cg.final !== null ? 'CGPA (final)' : 'CGPA (projected, incomplete marks)', R.cg.projected === null ? '' : fp(R.cg.projected, 2)])); rows.push('');
+  rows.push(csvRow(['ABSENCES AND CHANGES']));
+  rows.push(csvRow(['Date', 'Period', 'Subject', 'Detail']));
+  R.log.forEach(function (l) { rows.push(csvRow([l.k, l.per, l.sub, l.note])); });
+  return '﻿' + rows.join('\r\n') + '\r\n';
+}
+function statusLabel(st, t) { return st === 'ok' ? 'On track' : st === 'edge' ? 'Little room' : st === 'below' ? 'Below ' + t + '%' : 'No classes yet'; }
+function reportText(S, today) {
+  const R = buildReport(S, today), P = S.profile, L = [];
+  L.push('ATTENDANCE AND MARKS SUMMARY');
+  if (P.name || P.usn) L.push([P.name, P.usn].filter(Boolean).join(' | '));
+  L.push([P.sem, P.college, 'Batch ' + S.settings.batch].filter(Boolean).join(' | '));
+  L.push('Counted until ' + fmtDate(R.A.asOf, true) + ' | minimum ' + R.t + '%'); L.push('');
+  L.push('Attendance');
+  R.att.forEach(function (r) { L.push('  ' + r.s.short + ': ' + r.att + '/' + r.held + ' = ' + fp(r.pct) + '% (' + statusLabel(r.status, R.t) + ')'); });
+  const o = R.A.overall; L.push('  Overall: ' + o.att + '/' + o.held + ' = ' + fp(o.pct) + '%'); L.push('');
+  L.push('Marks');
+  R.marks.forEach(function (x) { const r = x.r; L.push('  ' + x.s.short + ': internal ' + fm(r.internal) + '/25, assign+project ' + fm(r.ap) + '/25, external ' + fm(r.ext50) + '/50, total ' + fm(r.total) + '/100'); });
+  L.push('  ' + (R.cg.final !== null ? 'CGPA' : 'CGPA (projected)') + ': ' + fp(R.cg.projected, 2));
+  return L.join('\n');
+}
+
+/* ---------- minimal PDF writer (A4, Helvetica) ---------- */
+const HELV = { ' ': 278, '!': 278, '"': 355, '#': 556, '$': 556, '%': 889, '&': 667, "'": 191, '(': 333, ')': 333, '*': 389, '+': 584, ',': 278, '-': 333, '.': 278, '/': 278, ':': 278, ';': 278, '<': 584, '=': 584, '>': 584, '?': 556, '@': 1015, '[': 278, '\\': 278, ']': 278, '^': 469, '_': 556, '`': 333, '{': 334, '|': 260, '}': 334, '~': 584 };
+'0123456789'.split('').forEach(function (c) { HELV[c] = 556; });
+const UP = { A: 667, B: 667, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 500, K: 667, L: 556, M: 833, N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611 };
+const LO = { a: 556, b: 556, c: 500, d: 556, e: 556, f: 278, g: 556, h: 556, i: 222, j: 222, k: 500, l: 222, m: 833, n: 556, o: 556, p: 556, q: 556, r: 333, s: 500, t: 278, u: 556, v: 500, w: 722, x: 500, y: 500, z: 500 };
+Object.assign(HELV, UP, LO);
+function pdfText(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/[–—−]/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/→/g, '->')
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/•/g, '-').replace(/ /g, ' ')
+    .replace(/[^\x20-\x7e]/g, '?');
+}
+function textWidth(s, size, bold) {
+  let w = 0;
+  for (let i = 0; i < s.length; i++) w += (HELV[s[i]] || 556);
+  return w / 1000 * size * (bold ? 1.06 : 1);
+}
+function fitText(s, width, size, bold) {
+  s = pdfText(s);
+  if (textWidth(s, size, bold) <= width) return s;
+  while (s.length > 1 && textWidth(s + '...', size, bold) > width) s = s.slice(0, -1);
+  return s.replace(/\s+$/, '') + '...';
+}
+function buildPDF(S, today) {
+  const R = buildReport(S, today), P = S.profile, t = R.t;
+  const W = 595.28, H = 841.89, M = 40, CW = W - 2 * M;
+  const pages = []; let cur, y;
+  const INK = '0.07 0.10 0.17', MUTE = '0.35 0.40 0.47', ACC = '0.14 0.26 0.77', GOOD = '0.00 0.39 0.00', BAD = '0.71 0.14 0.14', WARN = '0.48 0.32 0.00';
+  function esc2(s) { return pdfText(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+  function newPage() { cur = []; pages.push(cur); y = H - 48; }
+  function text(x, yy, s, size, bold, color, align, width) {
+    s = pdfText(s);
+    if (align === 'r') x = x + width - textWidth(s, size, bold);
+    else if (align === 'c') x = x + (width - textWidth(s, size, bold)) / 2;
+    cur.push(color + ' rg BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' Td (' + esc2(s) + ') Tj ET');
+  }
+  function rect(x, yy, w, h, color) { cur.push(color + ' rg ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re f'); }
+  function need(h) { if (y - h < 56) newPage(); }
+  function heading(s) { need(40); y -= 10; text(M, y, s, 11, true, ACC); y -= 6; rect(M, y, CW, 0.8, '0.14 0.26 0.77'); y -= 14; }
+  function table(cols, rows, opt) {
+    opt = opt || {};
+    const RH = 17;
+    function head() {
+      need(RH * 2);
+      rect(M, y - 4.5, CW, RH, '0.91 0.93 0.96');
+      let x = M;
+      cols.forEach(function (c) { text(x + 5, y, c.h, 8, true, MUTE, c.a, c.w - 10); x += c.w; });
+      y -= RH;
+    }
+    head();
+    rows.forEach(function (r, i) {
+      if (y - RH < 56) { newPage(); head(); }
+      if (i % 2 === 1) rect(M, y - 4.5, CW, RH, '0.97 0.975 0.985');
+      let x = M;
+      cols.forEach(function (c, j) {
+        const cell = r.cells[j], bold = !!(r.bold || c.bold);
+        const color = (c.color && c.color(r, cell)) || INK;
+        text(x + 5, y, fitText(cell, c.w - 10, 8.5, bold), 8.5, bold, color, c.a, c.w - 10);
+        x += c.w;
+      });
+      y -= RH;
+    });
+  }
+  newPage();
+  text(M, y, 'Attendance & Marks Summary', 18, true, INK); y -= 18;
+  text(M, y, [P.name, P.usn].filter(Boolean).join('  |  ') || 'Student name not set', 10.5, true, INK); y -= 14;
+  text(M, y, [P.sem, P.college, 'Batch ' + S.settings.batch].filter(Boolean).join('  |  '), 9, false, MUTE); y -= 12;
+  text(M, y, 'Counted until ' + fmtDate(R.A.asOf, true) + '  |  Minimum attendance ' + t + '%  |  Generated ' + fmtDate(today, true), 9, false, MUTE); y -= 6;
+
+  heading('Attendance by subject (hour-wise)');
+  const sc = function (r) { return r.st === 'below' ? BAD : (r.st === 'edge' ? WARN : (r.st === 'ok' ? GOOD : MUTE)); };
+  const o = R.A.overall;
+  const arows = R.att.map(function (r) { return { st: r.status, cells: [r.s.short + '  ' + r.s.name, String(r.held), String(r.att), r.pct === null ? '-' : fp(r.pct) + '%', statusLabel(r.status, t), r.short] }; });
+  arows.push({ st: o.status, bold: true, cells: ['Overall (all hours)', String(o.held), String(o.att), o.pct === null ? '-' : fp(o.pct) + '%', statusLabel(o.status, t), adviceShort(o)] });
+  table([
+    { h: 'Subject', w: 212 }, { h: 'Held', w: 34, a: 'r' }, { h: 'Attended', w: 52, a: 'r' }, { h: '%', w: 46, a: 'r', bold: true },
+    { h: 'Status', w: 68, color: sc }, { h: 'Next step', w: 103 }
+  ], arows);
+
+  heading('Marks and CGPA');
+  const mrows = R.marks.map(function (x) {
+    const r = x.r;
+    return { cells: [x.s.short + '  ' + x.s.name, fm(r.internal), fm(r.ap), fm(r.ext50), r.total === null ? (r.est === null ? '-' : '~' + fm(r.est)) : fm(r.total), r.total === null ? (r.est === null ? '-' : '~' + fp(r.est / 10, 2)) : fp(r.total / 10, 2)] };
+  });
+  table([
+    { h: 'Subject', w: 215 }, { h: 'Internal /25', w: 60, a: 'r' }, { h: 'Assign+Proj /25', w: 75, a: 'r' },
+    { h: 'External /50', w: 60, a: 'r' }, { h: 'Total /100', w: 55, a: 'r', bold: true }, { h: 'Grade pt', w: 50, a: 'r' }
+  ], mrows);
+  need(30); y -= 4;
+  text(M, y, (R.cg.final !== null ? 'CGPA' : 'CGPA (projected; marks incomplete)') + ':  ' + fp(R.cg.projected, 2) + ' / 10', 11, true, INK); y -= 11;
+  text(M, y, 'Internal = average of the internal tests entered. Total = internal + assignment/project + external/2. CGPA = total/10 averaged across subjects by weight.', 7.5, false, MUTE); y -= 6;
+  if (R.cg.final === null) { text(M, y - 4, '~ = estimate: missing parts are assumed to score the same percentage as the parts entered.', 7.5, false, MUTE); y -= 10; }
+
+  heading('Absences and changes');
+  if (!R.log.length) { text(M, y, 'Nothing to list: every counted class is marked present.', 9, false, MUTE); y -= 14; }
+  else table([{ h: 'Date', w: 78 }, { h: 'Period', w: 46 }, { h: 'Subject', w: 62 }, { h: 'Detail', w: 329 }],
+    R.log.map(function (l) { return { cells: [fmtDate(l.k), l.per, l.sub, l.note] }; }));
+
+  const total = pages.length;
+  pages.forEach(function (pg, i) {
+    cur = pg;
+    text(M, 28, 'Generated by Present - attendance & marks', 7.5, false, MUTE);
+    text(M, 28, 'Page ' + (i + 1) + ' of ' + total, 7.5, false, MUTE, 'r', CW);
+  });
+  /* assemble */
+  const objs = [null];
+  const kids = [];
+  for (let i = 0; i < total; i++) kids.push((5 + 2 * i) + ' 0 R');
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + total + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach(function (pg, i) {
+    const data = pg.join('\n');
+    objs[5 + 2 * i] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + 2 * i) + ' 0 R >>';
+    objs[6 + 2 * i] = '<< /Length ' + data.length + ' >>\nstream\n' + data + '\nendstream';
+  });
+  let out = '%PDF-1.4\n'; const off = [];
+  for (let i = 1; i < objs.length; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+  const xr = out.length;
+  out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (let i = 1; i < objs.length; i++) out += ('0000000000' + off[i]).slice(-10) + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
+}
+
+if (typeof module !== 'undefined') module.exports = { RANGE_START, RANGE_END, COLLEGE, TYPES, CAL, DEF, defaultState, sanitizeState, eff, tally, analyze, daySummary, calendarTotals, markWholeDay, setSlotPresent, setSlotStatus, moveEvent, markRow, cgpaOf, cieEstimate, neededExternal, neededTests, neededAP, needToReach, canSkip, statusOf, buildReport, reportCSV, reportText, buildPDF, allDays, wd, keyOf, dayPeriods, getBase, addDays, dayOv, cleanDay, resolveAsOf };
+
+
+
+'use strict';
+/* =====================================================================
+   Present portal: demo data + data layer.
+   Everything here is made-up sample data, generated the same way every
+   time from a fixed seed. Changes made in the demo (attendance taken,
+   marks entered, timetables approved, students imported) are kept in
+   this browser's localStorage only.
+
+   Later, the functions in the returned `DB` object are the ones that get
+   swapped for real database calls (for example Supabase). The screens
+   only talk to DB, so they do not need to change.
+   Depends on src/core.js (calendar, timetable, attendance maths).
+   ===================================================================== */
+const DB = (function () {
+  const LS = 'present.portal.v1';
+  const THRESHOLD = 85;
+
+  /* ---------- deterministic randomness ---------- */
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  }
+  function pick(arr, key) { return arr[Math.floor(hash(key) * arr.length)]; }
+
+  /* ---------- people (all fictional) ---------- */
+  const FIRST = ['Aarav', 'Ananya', 'Rohan', 'Diya', 'Karthik', 'Meera', 'Vihaan', 'Ishita', 'Aditya', 'Sneha', 'Nikhil', 'Pooja', 'Arjun', 'Kavya', 'Rahul', 'Tanvi', 'Siddharth', 'Neha', 'Varun', 'Riya', 'Pranav', 'Shreya', 'Manoj', 'Divya', 'Harsha', 'Lakshmi', 'Yash', 'Anika', 'Tejas', 'Bhavana', 'Suraj', 'Nandini', 'Akash', 'Prerana', 'Kiran', 'Sahana', 'Gautam', 'Aishwarya', 'Rakesh', 'Deepika', 'Mohit', 'Sanjana', 'Abhay', 'Chaitra', 'Dhruv', 'Spoorthi', 'Naveen', 'Keerthi'];
+  const LAST = ['Rao', 'Sharma', 'Hegde', 'Iyer', 'Patil', 'Reddy', 'Nair', 'Kulkarni', 'Shetty', 'Gowda', 'Joshi', 'Menon', 'Bhat', 'Desai', 'Kamath', 'Pai', 'Naik', 'Murthy', 'Prasad', 'Shenoy', 'Acharya', 'Kumar', 'Verma', 'Gupta'];
+
+  const DEPT = { id: 'AIML', name: 'Artificial Intelligence & Machine Learning', sem: 1 };
+  const SECTIONS = ['A', 'B', 'C'];
+  const PER_SECTION = 48;
+
+  const SUBJECTS = DEFAULT_SUBJECTS.map(function (s) { return { id: s.id, short: s.short, code: s.code, name: s.name, credits: s.credits, color: s.color }; });
+  const SUBJ = {}; SUBJECTS.forEach(function (s) { SUBJ[s.id] = s; });
+
+  const TEACHER_NAMES = ['Dr. Kavitha Rao', 'Mrs. Lavanya Hegde', 'Mr. Vivek Shenoy', 'Mr. Prakash Gowda', 'Dr. Srinivas Bhat', 'Mrs. Rekha Menon', 'Mrs. Sunitha Pai', 'Mr. Arvind Kamath'];
+  const STAFF = [];
+  SUBJECTS.forEach(function (s, i) { STAFF.push({ id: 'T' + (101 + i), name: TEACHER_NAMES[i], role: 'teacher', subjects: [s.id] }); });
+  const MENTORS = [
+    { id: 'M201', name: 'Mrs. Lavanya Hegde', role: 'mentor', section: 'A', from: 0, to: 16 },
+    { id: 'M202', name: 'Mr. Vivek Shenoy', role: 'mentor', section: 'A', from: 16, to: 32 },
+    { id: 'M203', name: 'Dr. Srinivas Bhat', role: 'mentor', section: 'B', from: 0, to: 16 }
+  ];
+  MENTORS.forEach(function (m) { STAFF.push(m); });
+  STAFF.push({ id: 'H301', name: 'Dr. Meenakshi Iyer', role: 'hod', dept: 'AIML' });
+  STAFF.push({ id: 'P401', name: 'Dr. Ramesh Kulkarni', role: 'principal' });
+
+  function makeStudents() {
+    const out = [];
+    SECTIONS.forEach(function (sec, si) {
+      for (let i = 0; i < PER_SECTION; i++) {
+        const n = si * PER_SECTION + i + 1;
+        const usn = '4PR26AI' + ('00' + n).slice(-3);
+        const r = hash(usn + 'risk');
+        // most students attend well; about 1 in 6 is struggling
+        const base = r < 0.16 ? 0.66 + hash(usn + 'b') * 0.15 : 0.89 + hash(usn + 'b') * 0.1;
+        out.push({
+          usn: usn, roll: i + 1, section: sec, batch: i < PER_SECTION / 2 ? 'K1' : 'K2',
+          name: pick(FIRST, usn + 'f') + ' ' + pick(LAST, usn + 'l'),
+          base: base, skill: 0.55 + hash(usn + 'skill') * 0.42
+        });
+      }
+    });
+    return out;
+  }
+  const GEN_STUDENTS = makeStudents();
+
+  /* ---------- local store (stands in for the database) ---------- */
+  function blank() { return { v: 1, sessions: {}, marks: {}, notes: {}, timetables: [], imported: [], audit: [] }; }
+  let store = blank();
+  try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); if (raw && raw.v === 1) store = Object.assign(blank(), raw); } catch (e) { /* private mode */ }
+  function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* ignore */ } bust(); }
+  function log(who, what) { store.audit.unshift({ at: new Date().toISOString(), who: who, what: what }); store.audit = store.audit.slice(0, 200); }
+
+  function students() {
+    if (!store.imported.length) return GEN_STUDENTS;
+    const have = {}; GEN_STUDENTS.forEach(function (s) { have[s.usn] = 1; });
+    return GEN_STUDENTS.concat(store.imported.filter(function (s) { return !have[s.usn]; }));
+  }
+  function student(usn) { const all = students(); for (let i = 0; i < all.length; i++) if (all[i].usn === usn) return all[i]; return null; }
+  function sectionStudents(sec) { return students().filter(function (s) { return s.section === sec; }); }
+
+  /* ---------- clock ---------- */
+  let clockMin = null; // demo override for time of day
+  function realToday() { return keyOf(new Date()); }
+  function today() { const t = realToday(); return t >= RANGE_START && t <= RANGE_END ? t : '2026-11-30'; }
+  function nowMin() { if (clockMin !== null) return clockMin; const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function setClock(m) { clockMin = m; }
+
+  /* ---------- timetable ---------- */
+  function parseT(s) { const p = s.trim().split(':'); let h = +p[0]; if (h < 8) h += 12; return h * 60 + (+p[1]); }
+  const PERIODS = DEFAULT_PERIODS.map(function (p) { const t = p.time.split('-'); return { id: p.id, label: p.label, time: p.time, brk: p.brk, start: parseT(t[0]), end: parseT(t[1]) }; });
+  const ROT = { A: 0, B: 2, C: 4 }; // each section's periods are rotated so teachers are not in three rooms at once
+  function baseTT(sec) {
+    const out = {};
+    for (let d = 0; d < 5; d++) {
+      out[d] = {};
+      for (let i = 0; i < 6; i++) out[d][PERIODS[(i + (ROT[sec] || 0)) % 6].id] = DEFAULT_TT[d][PERIODS[i].id];
+      out[d].p7 = DEFAULT_TT[d].p7;
+    }
+    return out;
+  }
+  function ttFor(sec, date) {
+    let tt = baseTT(sec);
+    store.timetables.forEach(function (t) { if (t.section === sec && t.status === 'approved' && t.from <= date) tt = t.grid; });
+    return tt;
+  }
+  function dayInfo(date) {
+    const b = getBase(date);
+    return { type: b.type, label: b.label || TYPES[b.type].label, kind: TYPES[b.type].kind, tt: b.tt };
+  }
+  /* classes on a date for a section: [{pid, period, subjects: {K1: id, K2: id} or {all: id}}] */
+  const _dayCache = {};
+  function classesOn(sec, date) {
+    const ck = sec + date + store.timetables.length;
+    if (_dayCache[ck]) return _dayCache[ck];
+    const info = dayInfo(date), out = [];
+    if (info.kind === 'class' && info.tt !== null && info.tt !== undefined && info.tt < 5) {
+      const row = ttFor(sec, date)[info.tt] || {};
+      PERIODS.forEach(function (p) {
+        const sl = row[p.id];
+        if (!sl) return;
+        if (sl.k === 's' && SUBJ[sl.s]) out.push({ pid: p.id, period: p, split: false, subj: sl.s });
+        else if (sl.k === 'b') out.push({ pid: p.id, period: p, split: true, map: sl.m });
+        else if (sl.k === 'n') out.push({ pid: p.id, period: p, free: sl.l });
+      });
+    }
+    return (_dayCache[ck] = out);
+  }
+  function subjectFor(c, st) { return c.free ? null : (c.split ? c.map[st.batch] : c.subj); }
+
+  /* ---------- attendance ---------- */
+  function sessKey(sec, date, pid, subj) { return sec + '|' + date + '|' + pid + '|' + subj; }
+  /* true/false = present/absent, null = not marked yet */
+  function presentAt(st, date, c, subj) {
+    const s = store.sessions[sessKey(st.section, date, c.pid, subj)];
+    if (s) return s.absent.indexOf(st.usn) < 0;
+    if (date >= today()) return null;
+    if (st.imported) return null;
+    // generated history: a student's own habit, a little worse on Mondays and in the afternoon
+    let p = st.base;
+    if (wd(date) === 0) p -= 0.03;
+    if (c.period.start >= 13 * 60) p -= 0.02;
+    if (hash(st.usn + date + 'off') < 0.03) p -= 0.5; // the odd day off
+    return hash(st.usn + '|' + date + '|' + c.pid) < p;
+  }
+  const _tCache = {};
+  function bust() { Object.keys(_tCache).forEach(function (k) { delete _tCache[k]; }); Object.keys(_dayCache).forEach(function (k) { delete _dayCache[k]; }); }
+  /* per-subject held/attended up to and including `upto`, and remaining classes after it */
+  function tallyStudent(st, upto) {
+    upto = upto || today();
+    const ck = st.usn + upto;
+    if (_tCache[ck]) return _tCache[ck];
+    const per = {}; SUBJECTS.forEach(function (s) { per[s.id] = { held: 0, att: 0, rem: 0, pending: 0 }; });
+    const days = {}; // date -> {held, att}
+    const weeks = [];
+    for (let d = RANGE_START; d <= RANGE_END; d = addDays(d, 1)) {
+      const cls = classesOn(st.section, d);
+      if (!cls.length) continue;
+      let h = 0, a = 0;
+      cls.forEach(function (c) {
+        const sid = subjectFor(c, st); if (!sid) return;
+        if (d > upto) { per[sid].rem++; return; }
+        const pr = presentAt(st, d, c, sid);
+        if (pr === null) { per[sid].pending++; if (d === upto) per[sid].rem++; return; }
+        per[sid].held++; h++; if (pr) { per[sid].att++; a++; }
+      });
+      if (h) {
+        days[d] = { held: h, att: a };
+        const wk = Math.floor((dateOf(d) - dateOf(RANGE_START)) / 6048e5);
+        if (!weeks[wk]) weeks[wk] = { held: 0, att: 0 };
+        weeks[wk].held += h; weeks[wk].att += a;
+      }
+    }
+    let H = 0, A = 0, R = 0;
+    Object.keys(per).forEach(function (k) { H += per[k].held; A += per[k].att; R += per[k].rem; });
+    const res = { per: per, held: H, att: A, rem: R, pct: H ? A / H * 100 : null, days: days, weeks: weeks.filter(Boolean).map(function (w) { return w.att / w.held * 100; }) };
+    return (_tCache[ck] = res);
+  }
+  /* how many of the remaining classes can be missed and still finish at the threshold */
+  function budget(att, held, rem, t) {
+    const f = (t || THRESHOLD) / 100;
+    return Math.floor(att + rem - f * (held + rem) + 1e-9);
+  }
+
+  function sessionsForTeacher(tid, date) {
+    const t = staff(tid); if (!t) return [];
+    const out = [];
+    SECTIONS.forEach(function (sec) {
+      classesOn(sec, date).forEach(function (c) {
+        if (c.free) return;
+        const subs = c.split ? [c.map.K1, c.map.K2] : [c.subj];
+        subs.forEach(function (sid, i) {
+          if (t.subjects.indexOf(sid) < 0) return;
+          const batch = c.split ? (i === 0 ? 'K1' : 'K2') : null;
+          const k = sessKey(sec, date, c.pid, sid);
+          out.push({ key: k, section: sec, date: date, pid: c.pid, period: c.period, subj: sid, batch: batch, done: !!store.sessions[k] || date < today() });
+        });
+      });
+    });
+    return out.sort(function (a, b) { return a.period.start - b.period.start; });
+  }
+  function roster(sess) {
+    return sectionStudents(sess.section).filter(function (s) { return !sess.batch || s.batch === sess.batch; });
+  }
+  function getSession(key) { return store.sessions[key] || null; }
+  function saveSession(sess, absent, who) {
+    store.sessions[sess.key] = { absent: absent, by: who, at: new Date().toISOString() };
+    log(who, 'Took attendance: ' + SUBJ[sess.subj].short + ' ' + sess.section + (sess.batch ? ' (' + sess.batch + ')' : '') + ', period ' + sess.period.label + ', ' + absent.length + ' absent');
+    save();
+  }
+
+  /* ---------- marks (IA tests /25, assignment /10, project /15, external /100) ---------- */
+  function marksOf(st, sid) {
+    const own = (store.marks[st.usn] || {})[sid];
+    const g = {};
+    if (!st.imported) {
+      const k = st.usn + sid, sk = st.skill;
+      const t = function (n) { return Math.max(6, Math.min(25, Math.round((sk * 25 + (hash(k + n) - 0.5) * 8) * 2) / 2)); };
+      g.ia1 = t('ia1'); g.ia2 = t('ia2');
+      g.asg = Math.max(4, Math.min(10, Math.round(sk * 10 + (hash(k + 'a') - 0.5) * 3)));
+    }
+    return Object.assign(g, own || {});
+  }
+  function saveMarks(sid, sec, field, values, who) {
+    Object.keys(values).forEach(function (usn) {
+      if (!store.marks[usn]) store.marks[usn] = {};
+      if (!store.marks[usn][sid]) store.marks[usn][sid] = {};
+      const v = values[usn];
+      if (v === '' || v === null) delete store.marks[usn][sid][field]; else store.marks[usn][sid][field] = v;
+    });
+    log(who, 'Published ' + field.toUpperCase() + ' marks: ' + SUBJ[sid].short + ' section ' + sec);
+    save();
+  }
+
+  /* ---------- mentor notes ---------- */
+  function notes(usn) { return store.notes[usn] || []; }
+  function addNote(usn, text, who) { if (!store.notes[usn]) store.notes[usn] = []; store.notes[usn].unshift({ at: new Date().toISOString(), by: who, text: text }); save(); }
+
+  /* ---------- timetables (upload -> preview -> approve) ---------- */
+  function timetables() { return store.timetables; }
+  function submitTimetable(sec, grid, from, who) {
+    store.timetables.push({ id: 'tt' + Date.now(), section: sec, grid: grid, from: from, status: 'pending', by: who, at: new Date().toISOString() });
+    log(who, 'Submitted a new timetable for section ' + sec + ' (from ' + from + ')');
+    save();
+  }
+  function decideTimetable(id, ok, who) {
+    store.timetables.forEach(function (t) { if (t.id === id) { t.status = ok ? 'approved' : 'rejected'; t.decidedBy = who; } });
+    log(who, (ok ? 'Approved' : 'Sent back') + ' a timetable');
+    save();
+  }
+
+  /* ---------- student import (from a CSV saved out of Excel) ---------- */
+  function importStudents(rows, who) {
+    rows.forEach(function (r) { r.imported = true; r.base = 1; r.skill = 0.7; });
+    const by = {}; store.imported.forEach(function (s) { by[s.usn] = s; });
+    rows.forEach(function (r) { by[r.usn] = r; });
+    store.imported = Object.keys(by).map(function (k) { return by[k]; });
+    log(who, 'Imported ' + rows.length + ' student records');
+    save();
+  }
+
+  /* ---------- college-wide figures for the Principal (other departments are illustrative) ---------- */
+  const DEPTS = [
+    { id: 'AIML', name: 'AI & ML' }, { id: 'CSE', name: 'Computer Science' }, { id: 'ISE', name: 'Information Science' },
+    { id: 'ECE', name: 'Electronics & Comm.' }, { id: 'EEE', name: 'Electrical' }, { id: 'ME', name: 'Mechanical' }, { id: 'CV', name: 'Civil' }
+  ];
+  function deptGrid() {
+    return DEPTS.map(function (d) {
+      return { dept: d, sems: [1, 3, 5, 7].map(function (sem) {
+        if (d.id === 'AIML' && sem === 1) {
+          const a = sectionSummary(null);
+          return { sem: sem, pct: a.pct, below: a.below, n: a.n, live: true };
+        }
+        const r = hash(d.id + sem);
+        const n = 120 + Math.floor(hash(d.id + sem + 'n') * 120);
+        const pct = 74 + r * 20;
+        return { sem: sem, pct: pct, below: Math.round(n * Math.max(0.03, (92 - pct) / 40)), n: n, live: false };
+      }) };
+    });
+  }
+  /* section (or whole dept when sec is null) summary */
+  function sectionSummary(sec, sid) {
+    const list = sec ? sectionStudents(sec) : students().filter(function (s) { return SECTIONS.indexOf(s.section) >= 0; });
+    let H = 0, A = 0, below = 0, n = 0;
+    list.forEach(function (st) {
+      const t = tallyStudent(st);
+      const h = sid ? t.per[sid].held : t.held, a = sid ? t.per[sid].att : t.att;
+      if (!h) return;
+      n++; H += h; A += a; if (a / h * 100 < THRESHOLD) below++;
+    });
+    return { pct: H ? A / H * 100 : null, below: below, n: n };
+  }
+
+  function staff(id) { for (let i = 0; i < STAFF.length; i++) if (STAFF[i].id === id) return STAFF[i]; return null; }
+  function audit() { return store.audit; }
+  function reset() { store = blank(); save(); }
+
+  return {
+    THRESHOLD: THRESHOLD, DEPT: DEPT, SECTIONS: SECTIONS, SUBJECTS: SUBJECTS, SUBJ: SUBJ, PERIODS: PERIODS, STAFF: STAFF, MENTORS: MENTORS, DEPTS: DEPTS,
+    hash: hash, students: students, student: student, sectionStudents: sectionStudents, staff: staff,
+    today: today, nowMin: nowMin, setClock: setClock, dayInfo: dayInfo, classesOn: classesOn, subjectFor: subjectFor, ttFor: ttFor, baseTT: baseTT,
+    presentAt: presentAt, tallyStudent: tallyStudent, budget: budget,
+    sessionsForTeacher: sessionsForTeacher, roster: roster, getSession: getSession, saveSession: saveSession,
+    marksOf: marksOf, saveMarks: saveMarks, notes: notes, addNote: addNote,
+    timetables: timetables, submitTimetable: submitTimetable, decideTimetable: decideTimetable,
+    importStudents: importStudents, deptGrid: deptGrid, sectionSummary: sectionSummary, audit: audit, reset: reset
+  };
+})();
+
+'use strict';
+/* =====================================================================
+   Present portal: screens for Students, Teachers, Mentors, the HOD and
+   the Principal. Reads and writes only through DB (portal/data.js).
+   ===================================================================== */
+(function () {
+
+  /* ------------------------------------------------------------------
+     CREDITS: edit this block to change the closing credits.
+     ------------------------------------------------------------------ */
+  const CREDITS = {
+    creator: 'Your Name Here',
+    creatorLine: 'Designed, built and dreamt up by',
+    tagline: 'Every class, accounted for.',
+    blocks: [
+      { role: 'Made for', names: ['Students, teachers, mentors and the people who run the college'] },
+      { role: 'Built with', names: ['Plain HTML, CSS and JavaScript', 'Hosted on GitHub Pages'] },
+      { role: 'Special thanks', names: ['Everyone who tested the early versions'] }
+    ],
+    closing: 'Thank you for being Present.'
+  };
+
+  const THR = DB.THRESHOLD;
+  const SUBJ = DB.SUBJ, SUBJECTS = DB.SUBJECTS;
+  const LS_SESSION = 'present.portal.session';
+  const LS_THEME = 'present.portal.theme';
+
+  /* ---------- tiny helpers ---------- */
+  const $ = function (s, r) { return (r || document).querySelector(s); };
+  const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  const h = esc; // from core.js
+  function pctTxt(p, d) { return p === null || p === undefined || !isFinite(p) ? '–' : p.toFixed(d === undefined ? 1 : d) + '%'; }
+  function hm(m) { const hh = Math.floor(m / 60), mm = m % 60, h12 = ((hh + 11) % 12) + 1; return h12 + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' am' : ' pm'); }
+  function initials(n) { return n.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/, '').split(/\s+/).map(function (x) { return x[0]; }).slice(0, 2).join('').toUpperCase(); }
+  function sc(sid) { return 'var(--sc' + (SUBJ[sid] ? SUBJ[sid].color : 0) + ')'; }
+  function statusFor(pct, bud) { if (pct === null) return 'none'; if (pct < THR) return 'below'; return bud <= 2 ? 'edge' : 'ok'; }
+  function statusPill(st) {
+    const m = { ok: ['check', 'On track'], edge: ['alert', 'Little room'], below: ['alert', 'Below ' + THR + '%'], none: ['minus', 'No classes yet'] }[st];
+    return '<span class="pill ' + st + '">' + ic(m[0]) + m[1] + '</span>';
+  }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* no-op */ } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no-op */ } }
+  function download(name, text, type) {
+    const b = new Blob([text], { type: type || 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csv(rows) { return rows.map(function (r) { return r.map(function (v) { v = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'); }
+
+  const ICONS = {
+    check: '<path d="M4 8.5l2.8 2.8L12 5.5"/>',
+    alert: '<path d="M8 2.2l6 10.6H2z"/><path d="M8 6.5v3"/><path d="M8 11.4v.1"/>',
+    minus: '<path d="M4 8h8"/>',
+    right: '<path d="M4 8h7.5M8.4 4.7L11.7 8l-3.3 3.3"/>',
+    left: '<path d="M12 8H4.5M7.6 4.7L4.3 8l3.3 3.3"/>',
+    home: '<path d="M2.5 7.5L8 3l5.5 4.5V13a.8.8 0 01-.8.8H3.3a.8.8 0 01-.8-.8z"/><path d="M6.5 13.8V10h3v3.8"/>',
+    cal: '<rect x="2.5" y="3.5" width="11" height="10" rx="1.6"/><path d="M2.5 6.7h11M5.5 2v2.8M10.5 2v2.8"/>',
+    star: '<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5z"/>',
+    target: '<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r=".6"/>',
+    grid: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
+    pen: '<path d="M10.5 2.8l2.7 2.7L6 12.7l-3.3.6.6-3.3z"/>',
+    users: '<circle cx="6" cy="5.5" r="2.4"/><path d="M1.8 13.5c.4-2.4 2.1-3.8 4.2-3.8s3.8 1.4 4.2 3.8"/><path d="M10.5 3.3a2.3 2.3 0 010 4.4M12 9.9c1.2.5 2 1.7 2.2 3.6"/>',
+    upload: '<path d="M8 10.5V3M4.8 6.2L8 3l3.2 3.2M3 13h10"/>',
+    inbox: '<path d="M2.5 9.5l1.8-6h7.4l1.8 6V13a.8.8 0 01-.8.8H3.3a.8.8 0 01-.8-.8z"/><path d="M2.5 9.5h3.2l.8 1.6h3l.8-1.6h3.2"/>',
+    list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.1M2.5 8h.1M2.5 12h.1"/>',
+    clock: '<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.4"/>',
+    sun: '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1"/>',
+    moon: '<path d="M12.8 9.6A5.2 5.2 0 016.4 3.2a5.2 5.2 0 106.4 6.4z"/>',
+    out: '<path d="M6 13.5H3.5a1 1 0 01-1-1v-9a1 1 0 011-1H6M10.5 11l3-3-3-3M13.5 8H6"/>',
+    ext: '<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3"/>',
+    down: '<path d="M8 2.5v7.6M4.8 7.2L8 10.4l3.2-3.2M3 13h10"/>',
+    x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+    shield: '<path d="M8 1.8l5 2v4c0 3-2.2 5.3-5 6.4-2.8-1.1-5-3.4-5-6.4v-4z"/>',
+    camera: '<path d="M2.5 5.5h2.2L6 3.8h4l1.3 1.7h2.2v7.2h-11z"/><circle cx="8" cy="9" r="2.2"/>',
+    spark: '<path d="M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4M3.4 3.4l2.2 2.2M10.4 10.4l2.2 2.2M12.6 3.4l-2.2 2.2M5.6 10.4l-2.2 2.2"/>',
+    building: '<path d="M2.5 13.5h11M3.5 13.5V4l4.5-2 4.5 2v9.5M6 6.5h.1M10 6.5h.1M6 9h.1M10 9h.1M7 13.5v-2.5h2v2.5"/>',
+    book: '<path d="M2.5 3.5c2-.8 3.8-.8 5.5.5 1.7-1.3 3.5-1.3 5.5-.5v9c-2-.8-3.8-.8-5.5.5-1.7-1.3-3.5-1.3-5.5-.5z"/><path d="M8 4v9"/>'
+  };
+  function ic(n, sz) { return '<svg class="ic" viewBox="0 0 16 16" width="' + (sz || 16) + '" height="' + (sz || 16) + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
+  const PLANE = '<svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 00-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg>';
+
+  /* ---------- roles ---------- */
+  const ROLES = {
+    student: { name: 'Student', glyph: 'book', color: 'linear-gradient(135deg,#2240c0,#6a3fd6)', blurb: 'Your day, your bunk runway, marks and targets.',
+      tabs: [['home', 'Home', 'home'], ['calendar', 'Calendar', 'cal'], ['marks', 'Marks', 'star'], ['targets', 'Targets', 'target']] },
+    teacher: { name: 'Teacher', glyph: 'grid', color: 'linear-gradient(135deg,#0e8ab8,#14895c)', blurb: 'Tap-the-seat attendance and marks entry.',
+      tabs: [['today', 'Classes', 'grid'], ['marks', 'Marks', 'pen'], ['history', 'History', 'list']] },
+    mentor: { name: 'Mentor', glyph: 'users', color: 'linear-gradient(135deg,#c98500,#eb6834)', blurb: 'Spot mentees slipping before it is too late.',
+      tabs: [['mentees', 'Mentees', 'users']] },
+    hod: { name: 'HOD', glyph: 'shield', color: 'linear-gradient(135deg,#d55181,#6a3fd6)', blurb: 'Section heatmaps, students and timetables.',
+      tabs: [['overview', 'Overview', 'grid'], ['students', 'Students', 'users'], ['timetable', 'Timetable', 'cal'], ['activity', 'Activity', 'list']] },
+    principal: { name: 'Principal', glyph: 'building', color: 'linear-gradient(135deg,#0e1a2e,#44536a)', blurb: 'The whole college at a glance, plus approvals.',
+      tabs: [['college', 'College', 'building'], ['approvals', 'Approvals', 'inbox'], ['activity', 'Activity', 'list']] }
+  };
+  function accountsFor(role) {
+    if (role === 'student') return DB.students().filter(function (s) { return s.roll <= 6 || s.base < 0.8 && s.roll < 20; }).slice(0, 18).map(function (s) { return { id: s.usn, name: s.name, sub: s.usn + ' · Section ' + s.section }; });
+    return DB.STAFF.filter(function (s) { return s.role === role; }).map(function (s) {
+      let sub = s.id;
+      if (s.subjects) sub = s.subjects.map(function (x) { return SUBJ[x].short; }).join(', ') + ' · all sections';
+      if (s.role === 'mentor') sub = 'Section ' + s.section + ' · ' + (s.to - s.from) + ' mentees';
+      if (s.role === 'hod') sub = 'Head, ' + DB.DEPT.name;
+      if (s.role === 'principal') sub = 'Whole college';
+      return { id: s.id, name: s.name, sub: sub };
+    });
+  }
+
+  /* ---------- session + routing ---------- */
+  let ME = null;
+  try { ME = JSON.parse(lsGet(LS_SESSION) || 'null'); } catch (e) { ME = null; }
+  function meObj() {
+    if (!ME) return null;
+    if (ME.role === 'student') return DB.student(ME.id);
+    return DB.staff(ME.id);
+  }
+  const UI = { pick: null, month: null, tgt: 8.5, ext: 70, mFilter: 'risk', ttSec: 'A', ttDraft: null, ttStep: 0, ttFrom: null, heatSel: null, mSec: 'A', mField: 'ia3', q: '', take: null };
+
+  function parseRoute() {
+    const p = location.hash.replace(/^#\/?/, '').split('/');
+    return { role: p[0] || '', tab: p[1] || '', arg: p.slice(2).join('/') };
+  }
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+
+  /* ---------- shell ---------- */
+  function header(R) {
+    const me = meObj();
+    const roleDef = ROLES[ME.role];
+    const now = DB.nowMin();
+    return '<div class="demo-strip">Demo with made-up sample data. Nothing here is real or leaves your browser.</div>' +
+      '<header class="top"><div class="wrap top-in">' +
+      '<a class="brand" href="#/' + ME.role + '" aria-label="Present home">' + logo() + '<span>Present</span></a>' +
+      '<span class="pill info hide-m">' + roleDef.name + '</span><span class="sp"></span>' +
+      '<button class="clock" data-act="clock" title="Demo clock: change the time of day">' + ic('clock', 14) + hm(now) + '</button>' +
+      '<button class="btn icon ghost" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button>' +
+      '<div class="who"><span class="avatar">' + h(initials(me.name)) + '</span><div class="who-t"><b>' + h(me.name) + '</b><span>' + h(me.usn || me.id) + '</span></div></div>' +
+      '<button class="btn icon ghost" data-act="signout" aria-label="Sign out" title="Sign out">' + ic('out') + '</button>' +
+      '</div><nav class="wrap tabs ' + (roleDef.tabs.length > 1 ? 'bottom-on' : '') + '" aria-label="Sections">' +
+      roleDef.tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + t[1] + '</a>'; }).join('') +
+      (ME.role === 'student' ? '<a href="tracker.html" class="hide-m">' + ic('ext') + 'Personal tracker</a>' : '') +
+      '</nav></header>';
+  }
+  function footer() {
+    return '<footer class="wrap foot"><span>Present · ' + h(DB.DEPT.name) + ' · Semester ' + DB.DEPT.sem + ' (sample)</span>' +
+      '<span class="row"><button data-act="reset">Reset demo data</button><button data-act="credits">Credits ' + ic('spark', 13) + '</button></span></footer>';
+  }
+  function logo() { return '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2240c0"/><stop offset="1" stop-color="#6a3fd6"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M9 16.5l4.8 4.8L23.5 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+
+  function render() {
+    closeSheet();
+    const R = parseRoute();
+    const app = $('#app');
+    document.body.classList.remove('has-bottom');
+    if (!ME || !meObj() || R.role !== ME.role) {
+      if (ME && meObj() && R.role !== ME.role) { location.replace('#/' + ME.role); return; }
+      ME = null; app.innerHTML = landing(); document.title = 'Present'; return;
+    }
+    const roleDef = ROLES[ME.role];
+    if (!R.tab) R.tab = roleDef.tabs[0][0];
+    if (roleDef.tabs.length > 1) document.body.classList.add('has-bottom');
+    const view = (VIEWS[ME.role][R.tab] || VIEWS[ME.role][roleDef.tabs[0][0]])(R);
+    app.innerHTML = header(R) + '<main class="wrap">' + view + '</main>' + footer();
+    document.title = 'Present · ' + roleDef.name;
+    after(R);
+  }
+  /* post-render touches (animations that need layout) */
+  function after(R) {
+    requestAnimationFrame(function () {
+      $$('[data-ring]').forEach(function (el) { el.style.strokeDashoffset = el.dataset.ring; });
+      $$('[data-plane]').forEach(function (el) { el.style.left = el.dataset.plane; });
+    });
+    if (ME.role === 'teacher' && R.tab === 'take') bindSeats();
+  }
+
+  /* =================================================================
+     LANDING
+     ================================================================= */
+  function landing() {
+    let ticks = '';
+    for (let i = 0; i < 72; i++) {
+      const a = DB.hash('t' + i) < 0.12;
+      ticks += '<i class="' + (a ? 'a' : '') + '" style="animation-delay:' + (i * 0.045).toFixed(2) + 's"></i>';
+    }
+    const roles = Object.keys(ROLES).map(function (k) {
+      const r = ROLES[k];
+      return '<button class="role" data-act="pick" data-role="' + k + '"><div class="glyph" style="background:' + r.color + '">' + ic(r.glyph, 22) + '</div><span class="go">' + ic('right') + '</span><h3>' + r.name + '</h3><p>' + r.blurb + '</p></button>';
+    }).join('');
+    let picker = '';
+    if (UI.pick) {
+      const accts = accountsFor(UI.pick);
+      picker = '<div class="card picker"><div class="card-h"><h2>Sign in as a ' + ROLES[UI.pick].name.toLowerCase() + '</h2><span class="sp"></span><span class="pill info">Demo accounts</span></div>' +
+        '<p class="muted small" style="margin-bottom:12px">In the real app this is a sign-in with a college ID and password, or a one-time activation code from the college. For the demo, pick any account.</p>' +
+        '<div class="acct-list">' + accts.map(function (a) { return '<button class="acct" data-act="login" data-id="' + h(a.id) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span>' + h(a.sub) + '</span></span></button>'; }).join('') + '</div></div>';
+    }
+    return '<div class="demo-strip">Demo with made-up sample data. Nothing here is real or leaves your browser.</div>' +
+      '<header class="top"><div class="wrap top-in"><a class="brand" href="#/">' + logo() + '<span>Present</span></a><span class="sp"></span>' +
+      '<a class="btn ghost sm" href="tracker.html">' + ic('ext', 14) + 'Personal tracker</a>' +
+      '<button class="btn icon ghost" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button></div></header>' +
+      '<main class="wrap land">' +
+      '<section class="land-hero"><div><span class="eyebrow">' + ic('spark', 14) + 'Attendance · Marks · Targets</span>' +
+      '<h1>Every class,<br><em>accounted for.</em></h1>' +
+      '<p class="lede">Teachers take attendance in seconds. Students see exactly how many classes they can still miss. Mentors, the HOD and the Principal see trouble early, while there is still time to act.</p>' +
+      '<div class="row wrapr" style="margin-top:22px"><button class="btn pri" data-act="pick" data-role="student">Try the student view ' + ic('right') + '</button><button class="btn" data-act="pick" data-role="teacher">Take attendance</button></div></div>' +
+      '<div aria-hidden="true"><div class="tickboard">' + ticks + '</div><div class="tick-cap"><span>SECTION A · PERIOD 3</span><span>48 SEATS</span></div></div></section>' +
+      '<h2 style="font-size:22px;margin-top:20px">Who are you today?</h2>' +
+      '<div class="roles">' + roles + '</div>' + picker +
+      '<div class="features">' +
+      '<div class="feature"><b>The bunk runway</b><p>Every subject shows how many of the remaining classes you can miss and still finish at ' + THR + '%. It grows and shrinks as teachers publish attendance.</p></div>' +
+      '<div class="feature"><b>Tap the seat</b><p>Everyone starts unmarked. Mark all present, tap the empty seats, publish. Students see it straight away.</p></div>' +
+      '<div class="feature"><b>Heatmaps, not spreadsheets</b><p>The HOD and Principal see colour, not rows. Tap a weak spot to see who needs help.</p></div>' +
+      '</div></main>' + '<footer class="wrap foot" style="margin-top:30px"><span>Present · a demo built on the college calendar for 2026-27</span><span class="row"><button data-act="credits">Credits ' + ic('spark', 13) + '</button></span></footer>';
+  }
+
+  /* =================================================================
+     STUDENT
+     ================================================================= */
+  function studentRows(st) {
+    const t = DB.tallyStudent(st);
+    return SUBJECTS.map(function (s) {
+      const p = t.per[s.id];
+      const pct = p.held ? p.att / p.held * 100 : null;
+      const bud = DB.budget(p.att, p.held, p.rem);
+      return { s: s, held: p.held, att: p.att, rem: p.rem, pct: pct, bud: bud, need: needToReach(p.att, p.held, THR), skip: canSkip(p.att, p.held, THR), st: statusFor(pct, bud) };
+    });
+  }
+  function greeting() { const m = DB.nowMin(); return m < 720 ? 'Good morning' : (m < 1020 ? 'Good afternoon' : 'Good evening'); }
+
+  function studentHome() {
+    const st = meObj(), t = DB.tallyStudent(st), rows = studentRows(st);
+    const totBud = DB.budget(t.att, t.held, t.rem);
+    const C = 2 * Math.PI * 70, off = C * (1 - Math.min(100, t.pct || 0) / 100);
+    const thrAngle = THR / 100 * C;
+    const worst = rows.filter(function (r) { return r.st === 'below'; });
+    let line;
+    if (worst.length) line = 'Heads up: ' + worst.map(function (r) { return r.s.short; }).join(', ') + (worst.length === 1 ? ' is' : ' are') + ' below ' + THR + '%. Your runway below shows how to fix it.';
+    else if (totBud > 10) line = 'You are comfortably above ' + THR + '% in every subject. Keep it that way.';
+    else line = 'You are above ' + THR + '% everywhere, but some runways are short.';
+    const hero = '<section class="hero"><div class="ring" role="img" aria-label="Overall attendance ' + pctTxt(t.pct) + '">' +
+      '<svg viewBox="0 0 168 168"><circle class="trk" cx="84" cy="84" r="70" fill="none" stroke-width="14"/>' +
+      '<circle class="val" cx="84" cy="84" r="70" fill="none" stroke-width="14" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" data-ring="' + off.toFixed(1) + '"/>' +
+      '<circle class="thr" cx="84" cy="84" r="70" fill="none" stroke-width="18" stroke-dasharray="2 ' + (C - 2).toFixed(1) + '" stroke-dashoffset="' + (-thrAngle).toFixed(1) + '"/></svg>' +
+      '<div class="c"><b class="num">' + (t.pct === null ? '–' : t.pct.toFixed(1)) + '<small style="font-size:20px">%</small></b><span>overall · target ' + THR + '%</span></div></div>' +
+      '<div style="position:relative;z-index:1"><p>' + greeting() + ',</p><h1>' + h(st.name.split(' ')[0]) + '</h1><p style="margin-top:6px;max-width:520px">' + h(line) + '</p>' +
+      '<div class="chips"><span class="chip"><b>' + t.att + '</b> of ' + t.held + ' classes attended</span><span class="chip"><b>' + Math.max(0, totBud) + '</b> classes to spare this semester</span><span class="chip">' + h(st.usn) + ' · Sec ' + st.section + ' · ' + st.batch + '</span></div></div></section>';
+    return '<div class="stack">' + hero + '<div class="grid g-home">' + todayCard(st) + runwayCard(rows) + '</div></div>';
+  }
+
+  function todayCard(st) {
+    const d = DB.today(), info = DB.dayInfo(d), cls = DB.classesOn(st.section, d), now = DB.nowMin();
+    let body = '';
+    if (!cls.length) {
+      let nx = addDays(d, 1), n = 0;
+      while (!DB.classesOn(st.section, nx).length && n++ < 30) nx = addDays(nx, 1);
+      body = '<div class="empty"><b>' + h(info.label || 'No classes') + '</b>No classes today. Next class day: ' + fmtDate(nx) + '.</div>';
+    } else {
+      const items = cls.map(function (c) {
+        const sid = DB.subjectFor(c, st), p = c.period;
+        const cls2 = now >= p.end ? 'past' : (now >= p.start ? 'now' : '');
+        let right = '';
+        if (sid) {
+          const pr = DB.presentAt(st, d, c, sid);
+          right = pr === true ? '<span class="pill ok">' + ic('check') + 'Present</span>' : pr === false ? '<span class="pill below">' + ic('x') + 'Absent</span>' : (cls2 === 'past' || cls2 === 'now' ? '<span class="pill">Awaiting teacher</span>' : '<span class="faint small">' + hm(p.start) + '</span>');
+        }
+        return '<div class="tl-it ' + cls2 + (sid ? '' : ' free') + '"><span class="t">P' + p.label + '</span><span class="s">' + (sid ? '<span class="dot" style="background:' + sc(sid) + '"></span>' + h(SUBJ[sid].short) + ' <small>' + (c.split ? 'Lab · ' + st.batch : '') + '</small>' : h(c.free === 'T' ? 'Tutorial (not counted)' : c.free === 'LIB' ? 'Library (not counted)' : c.free)) + '</span>' + right + '</div>' +
+          (p.brk ? '<div class="tl-brk">' + h(p.brk) + '</div>' : '');
+      }).join('');
+      const nowTxt = now < cls[0].period.start ? 'Classes start at ' + hm(cls[0].period.start) : now >= cls[cls.length - 1].period.end ? 'Done for the day' : 'Now: ' + hm(now);
+      body = '<div class="tl">' + items + '</div><p class="small faint" style="margin-top:6px">' + ic('clock', 13) + ' ' + nowTxt + '. Use the clock at the top to try other times.</p>';
+    }
+    return '<section class="card"><div class="card-h"><h2>Today</h2><span class="sp"></span><span class="pill">' + fmtDate(d) + '</span></div>' + body + '</section>';
+  }
+
+  function runwayCard(rows) {
+    const list = rows.map(function (r) {
+      const n = Math.min(r.rem, 40), scale = r.rem > 40 ? 40 / r.rem : 1;
+      let red = 0, green = 0;
+      if (r.bud < 0) red = n;
+      else { red = r.st === 'below' ? Math.min(n, Math.ceil(r.need * scale)) : 0; green = Math.min(n - red, Math.round(r.bud * scale)); }
+      let tiles = '';
+      for (let i = 0; i < n; i++) {
+        const c = i < red ? 'must' : (i < red + green ? 'free' : 'att');
+        tiles += '<i class="' + c + '" style="animation-delay:' + (i * 18) + 'ms"></i>';
+      }
+      if (!n) tiles = '<span class="small faint" style="position:relative;margin:auto">No classes left</span>';
+      const planeAt = n ? ((red + green) / n * 100) : 0;
+      const best = (r.att + r.rem) / ((r.held + r.rem) || 1) * 100;
+      const say = r.bud < 0 ? '<b>' + Math.floor(best) + '%</b><span>best possible, attend all</span>' : '<b>' + r.bud + '</b><span>can miss, of ' + r.rem + ' left</span>';
+      const tip = r.s.short + ': ' + r.att + '/' + r.held + ' attended (' + pctTxt(r.pct) + '). ' + (r.st === 'below' ? 'Attend the next ' + r.need + ' in a row to get back to ' + THR + '%.' : 'You could skip the next ' + r.skip + ' and still be at ' + THR + '% right now.');
+      return '<div class="rw ' + r.st + '" data-tip="' + h(tip) + '"><div class="nm"><span class="dot" style="background:' + sc(r.s.id) + '"></span><span>' + h(r.s.short) + '<small>' + pctTxt(r.pct) + '</small></span></div>' +
+        '<div class="strip" aria-hidden="true">' + tiles + (n ? '<span data-plane="calc(' + planeAt.toFixed(1) + '% + 4px)" style="position:absolute;left:4px;top:0;bottom:0;width:0;transition:left 1.2s cubic-bezier(.2,.8,.2,1)">' + PLANE + '</span>' : '') + '</div>' +
+        '<div class="say">' + say + '</div></div>';
+    }).join('');
+    return '<section class="card"><div class="card-h"><h2>Bunk runway</h2><span class="sp"></span><span class="small muted">to finish at ' + THR + '%</span></div>' +
+      '<div class="legend" style="margin-bottom:12px"><span><i class="dot" style="background:var(--good)"></i>can miss</span><span><i class="dot" style="background:var(--bad)"></i>must attend first</span><span><i class="dot" style="background:var(--line-2)"></i>rest of the semester</span></div>' +
+      '<div class="runways">' + list + '</div><p class="small faint" style="margin-top:10px">Each tile is one class left this semester. Tap or hover a subject for details.</p></section>';
+  }
+
+  function studentCalendar() {
+    const st = meObj(), t = DB.tallyStudent(st);
+    const months = [];
+    for (let d = RANGE_START.slice(0, 7); d <= RANGE_END.slice(0, 7);) { months.push(d); const dt = dateOf(d + '-01'); dt.setMonth(dt.getMonth() + 1); d = keyOf(dt).slice(0, 7); }
+    if (!UI.month) UI.month = DB.today().slice(0, 7);
+    const mi = Math.max(0, months.indexOf(UI.month));
+    const m = months[mi], first = dateOf(m + '-01'), lead = (first.getDay() + 6) % 7;
+    let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<div class="h">' + x + '</div>'; }).join('');
+    for (let i = 0; i < lead; i++) cells += '<div class="d x"></div>';
+    const dt = new Date(first);
+    while (keyOf(dt).slice(0, 7) === m) {
+      const k = keyOf(dt), info = DB.dayInfo(k), day = t.days[k];
+      let cls = '', lb = '';
+      if (k < RANGE_START || k > RANGE_END) cls = 'wk';
+      else if (info.kind === 'off') { cls = info.type === 'test' || info.type === 'labtest' ? 'test' : (info.type === 'noclass' ? 'wk' : 'off'); lb = info.type === 'noclass' ? '' : info.label; }
+      else if (info.kind === 'event') { cls = 'event'; lb = info.label; }
+      else if (info.type !== 'regular') lb = info.label;
+      if (k === DB.today()) cls += ' today';
+      const bar = day ? '<div class="bar"><b style="width:' + (day.att / day.held * 100) + '%"></b><s style="width:' + ((day.held - day.att) / day.held * 100) + '%"></s></div>' : '';
+      const tip = fmtDate(k, true) + (lb ? ' · ' + lb : '') + (day ? ' · ' + day.att + '/' + day.held + ' attended' : '');
+      cells += '<div class="d ' + cls + '" data-tip="' + h(tip) + '"><span>' + dt.getDate() + '</span><span class="lb">' + h(lb) + '</span>' + bar + '</div>';
+      dt.setDate(dt.getDate() + 1);
+    }
+    const mName = MON[first.getMonth()] + ' ' + first.getFullYear();
+    return '<div class="page-h"><div><h1>Calendar</h1><p>College days, tests and events, with your attendance on each day.</p></div></div>' +
+      '<section class="card"><div class="card-h"><button class="btn icon sm" data-act="month" data-d="-1" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="Previous month">' + ic('left') + '</button>' +
+      '<h2 style="min-width:120px;text-align:center">' + mName + '</h2><button class="btn icon sm" data-act="month" data-d="1" ' + (mi === months.length - 1 ? 'disabled' : '') + ' aria-label="Next month">' + ic('right') + '</button><span class="sp"></span>' +
+      '<div class="legend"><span><i class="dot" style="background:var(--warn-soft);outline:1px solid var(--warn)"></i>Holiday</span><span><i class="dot" style="background:color-mix(in srgb,var(--accent-2) 30%,var(--surface))"></i>Test</span><span><i class="dot" style="background:var(--good-soft);outline:1px solid var(--good)"></i>Event</span><span><i class="dot" style="background:var(--good)"></i>Attended</span><span><i class="dot" style="background:var(--bad)"></i>Missed</span></div></div>' +
+      '<div class="cal">' + cells + '</div></section>';
+  }
+
+  function studentMarks() {
+    const st = meObj();
+    const rows = SUBJECTS.map(function (s) {
+      const m = DB.marksOf(st, s.id), c = cieEstimate(m, 'same');
+      const cell = function (v, max) { return v === undefined || v === null || v === '' ? '<td class="r faint">pending</td>' : '<td class="r num">' + v + '<span class="faint small">/' + max + '</span></td>'; };
+      return '<tr><td><span class="row"><span class="dot" style="background:' + sc(s.id) + '"></span><b>' + h(s.short) + '</b></span><div class="small faint" style="max-width:260px;white-space:normal">' + h(s.name) + '</div></td>' +
+        cell(m.ia1, 25) + cell(m.ia2, 25) + cell(m.ia3, 25) + cell(m.asg, 10) + cell(m.prj, 15) +
+        '<td class="r"><b class="num">' + (c.cie === null ? '–' : c.cie.toFixed(1)) + '</b><span class="faint small">/50</span></td></tr>';
+    }).join('');
+    return '<div class="page-h"><div><h1>Marks</h1><p>Published by your teachers. Internal (CIE) is out of 50: average of the three tests (25) + assignment (10) + project / lab (15).</p></div></div>' +
+      '<section class="card" style="padding:0"><div class="tbl-wrap" style="border:0"><table class="tbl"><thead><tr><th>Subject</th><th class="r">IA 1</th><th class="r">IA 2</th><th class="r">IA 3</th><th class="r">Assignment</th><th class="r">Project</th><th class="r">CIE so far*</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
+      '<p class="small faint" style="margin-top:10px">* Pending parts are assumed at the same rate as the parts already published.</p>';
+  }
+
+  function studentTargets() {
+    const st = meObj();
+    const T = UI.tgt, X = UI.ext;
+    const data = SUBJECTS.map(function (s) { const m = DB.marksOf(st, s.id), c = cieEstimate(m, 'same'); return { s: s, cie: c.cie === null ? 35 : c.cie }; });
+    const needs = data.map(function (d) {
+      const n = neededExternal(T, d.cie), shown = Math.max(35, n);
+      const cls = n > 100 ? 'no' : (n > 85 ? 'hard' : '');
+      const txt = n > 100 ? 'out of reach' : (n <= 35 ? '35 (pass)' : Math.ceil(n) + '');
+      return '<div class="need"><span class="row" style="gap:6px;font-weight:700;font-size:13px"><span class="dot" style="background:' + sc(d.s.id) + '"></span>' + h(d.s.short) + '</span>' +
+        '<div class="bar" title="Pass mark 35"><i class="' + cls + '" style="width:' + Math.min(100, shown) + '%"></i><span class="pass"></span></div><span class="v">' + txt + '</span></div>';
+    }).join('');
+    let sum = 0, w = 0;
+    data.forEach(function (d) { sum += (d.cie + X / 2) / 10 * d.s.credits; w += d.s.credits; });
+    const proj = sum / w;
+    return '<div class="page-h"><div><h1>Targets</h1><p>Drag the sliders. The numbers update as you go.</p></div></div>' +
+      '<div class="grid g2"><section class="card"><div class="card-h"><h2>Aim for a CGPA</h2></div>' +
+      '<div class="row" style="align-items:flex-end"><span class="bigval" id="tgt-v">' + T.toFixed(1) + '</span><span class="muted" style="padding-bottom:6px">target grade point</span></div>' +
+      '<input class="slider" type="range" min="5" max="10" step="0.1" value="' + T + '" data-act="tgt" aria-label="Target CGPA">' +
+      '<p class="small muted" style="margin:6px 0 12px">External exam marks you need (out of 100) in each subject, given your internal marks so far:</p>' + needs +
+      '<div class="legend" style="margin-top:10px"><span><i class="dot" style="background:var(--accent)"></i>within reach</span><span><i class="dot" style="background:var(--warn)"></i>above 85, tough</span><span><i class="dot" style="background:var(--bad)"></i>over 100, not possible</span><span>| marks the 35 pass line</span></div></section>' +
+      '<section class="card"><div class="card-h"><h2>What if I score…</h2></div>' +
+      '<div class="row" style="align-items:flex-end"><span class="bigval" id="ext-v">' + X + '</span><span class="muted" style="padding-bottom:6px">in every external exam</span></div>' +
+      '<input class="slider" type="range" min="35" max="100" step="1" value="' + X + '" data-act="ext" aria-label="Expected external marks">' +
+      '<div style="margin-top:18px;padding:18px;border-radius:16px;background:linear-gradient(135deg,var(--accent-soft),transparent)"><div class="small muted">Projected CGPA</div><div class="bigval" style="font-size:56px">' + proj.toFixed(2) + '</div>' +
+      '<div class="small muted" style="margin-top:6px">' + (proj >= T ? 'That beats your target of ' + T.toFixed(1) + '.' : 'That is ' + (T - proj).toFixed(2) + ' short of your target of ' + T.toFixed(1) + '.') + '</div></div>' +
+      '<p class="small faint" style="margin-top:12px">Grade point per subject = (internal out of 50 + external ÷ 2) ÷ 10, as in the personal tracker. Check your university\'s rules for grade boundaries.</p></section></div>';
+  }
+
+  /* =================================================================
+     TEACHER
+     ================================================================= */
+  function teacherToday() {
+    const me = meObj(), d = DB.today(), now = DB.nowMin();
+    const list = DB.sessionsForTeacher(me.id, d);
+    const yday = (function () { let k = addDays(d, -1), n = 0; while (!DB.sessionsForTeacher(me.id, k).length && n++ < 20) k = addDays(k, -1); return k; })();
+    const done = list.filter(function (s) { return s.done; }).length;
+    const item = function (s) {
+      const sess = DB.getSession(s.key), isNow = s.date === d && now >= s.period.start && now < s.period.end;
+      const right = sess ? '<span class="pill ok">' + ic('check') + 'Published · ' + sess.absent.length + ' absent</span>' : (s.done ? '<span class="pill">Recorded</span>' : (isNow ? '<span class="pill info">Now · take it</span>' : '<span class="pill">Not taken</span>'));
+      return '<button class="sess ' + (isNow ? 'now' : '') + '" data-act="open-sess" data-key="' + h(s.key) + '"><span class="t">' + hm(s.period.start) + '<br>P' + s.period.label + '</span>' +
+        '<span><b>' + h(SUBJ[s.subj].short) + ' · Section ' + s.section + (s.batch ? ' · Lab ' + s.batch : '') + '</b><div class="small faint">' + DB.roster(s).length + ' students</div></span>' + right + '</button>';
+    };
+    return '<div class="page-h"><div><h1>' + greeting() + ', ' + h(me.name.replace(/^(Dr|Mr|Mrs|Ms)\.?\s+/, '').split(' ')[0]) + '</h1><p>' + h(SUBJ[me.subjects[0]].name) + '</p></div></div>' +
+      '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Classes today</div><div class="v">' + list.length + '</div><div class="s">' + fmtDate(d) + '</div></div>' +
+      '<div class="card kpi"><div class="k">Taken</div><div class="v">' + done + ' / ' + list.length + '</div><div class="s">published to students</div></div>' +
+      '<div class="card kpi span2"><div class="k">How it works</div><div class="s" style="font-size:13.5px;color:var(--ink-2)">Open a class, tap <b>Mark all present</b>, then tap the seats of anyone absent. Publish. That\'s it.</div></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Today</h2></div><div class="sess-list">' + (list.length ? list.map(item).join('') : '<div class="empty"><b>No classes today</b>' + h(DB.dayInfo(d).label || '') + '</div>') + '</div></section>' +
+      '<section class="card" style="margin-top:16px"><div class="card-h"><h2>' + fmtDate(yday) + '</h2><span class="small muted">earlier, open to correct</span></div><div class="sess-list">' + DB.sessionsForTeacher(me.id, yday).map(item).join('') + '</div></section>';
+  }
+
+  function findSession(key) {
+    const parts = key.split('|');
+    const me = meObj();
+    return DB.sessionsForTeacher(me.id, parts[1]).filter(function (s) { return s.key === key; })[0] || null;
+  }
+  function teacherTake(R) {
+    const s = findSession(decodeURIComponent(R.arg));
+    if (!s) return '<div class="empty"><b>Class not found</b><a href="#/teacher/today">Back to classes</a></div>';
+    const roster = DB.roster(s);
+    if (!UI.take || UI.take.key !== s.key) {
+      const marks = {};
+      const sess = DB.getSession(s.key);
+      if (sess) roster.forEach(function (st) { marks[st.usn] = sess.absent.indexOf(st.usn) >= 0 ? 'a' : 'p'; });
+      else if (s.date < DB.today()) {
+        const c = DB.classesOn(s.section, s.date).filter(function (x) { return x.pid === s.pid; })[0];
+        roster.forEach(function (st) { const p = DB.presentAt(st, s.date, c, s.subj); if (p !== null) marks[st.usn] = p ? 'p' : 'a'; });
+      }
+      UI.take = { key: s.key, marks: marks };
+    }
+    let seats = '';
+    roster.forEach(function (st, i) {
+      if (i % 8 === 4) seats += '<span class="aisle"></span>';
+      const m = UI.take.marks[st.usn] || '';
+      seats += '<button class="seat ' + m + '" data-usn="' + st.usn + '" aria-pressed="' + (m === 'a') + '" aria-label="Roll ' + st.roll + ', ' + h(st.name) + ', ' + (m === 'a' ? 'absent' : m === 'p' ? 'present' : 'not marked') + '" style="transition-delay:' + ((i % 8) * 25 + Math.floor(i / 8) * 40) + 'ms">' + st.roll + '<small>' + h(st.name.split(' ')[0]) + '</small></button>';
+    });
+    return '<div class="page-h"><div><a href="#/teacher/today" class="small">' + ic('left', 13) + ' All classes</a><h1>' + h(SUBJ[s.subj].short) + ' · Section ' + s.section + (s.batch ? ' · Lab ' + s.batch : '') + '</h1>' +
+      '<p>' + fmtDate(s.date, true) + ' · Period ' + s.period.label + ' · ' + h(s.period.time) + '</p></div></div>' +
+      '<section class="card"><div class="row wrapr" style="margin-bottom:14px"><button class="btn good" data-act="all-present">' + ic('check') + 'Mark all present</button><button class="btn ghost" data-act="clear-marks">Clear</button><span class="sp"></span><span class="small muted">Tap a seat: present → absent → present</span></div>' +
+      '<div class="board">FRONT · BOARD</div><div class="seats" id="seats">' + seats + '</div>' +
+      '<div id="absent-list" class="small muted" style="margin-top:14px"></div></section>' +
+      '<div class="take-bar"><div class="count" id="counts"></div><span class="sp"></span><button class="btn pri" data-act="publish" data-key="' + h(s.key) + '" id="pub">Publish</button></div>';
+  }
+  function bindSeats() { updateCounts(); }
+  function updateCounts() {
+    if (!UI.take) return;
+    const s = findSession(UI.take.key); if (!s) return;
+    const roster = DB.roster(s);
+    let p = 0, a = 0; const absentees = [];
+    roster.forEach(function (st) { const m = UI.take.marks[st.usn]; if (m === 'p') p++; else if (m === 'a') { a++; absentees.push(st); } });
+    const u = roster.length - p - a;
+    const c = $('#counts'); if (!c) return;
+    c.innerHTML = '<span style="color:var(--good-text)"><b>' + p + '</b> present</span><span style="color:var(--bad-text)"><b>' + a + '</b> absent</span>' + (u ? '<span class="faint"><b>' + u + '</b> unmarked</span>' : '');
+    const pub = $('#pub'); pub.disabled = u > 0; pub.textContent = u > 0 ? 'Mark everyone to publish' : 'Publish attendance';
+    $('#absent-list').innerHTML = absentees.length ? '<b>Absent:</b> ' + absentees.map(function (st) { return st.roll + ' ' + h(st.name); }).join(' · ') : '';
+  }
+  function setSeat(el, m) {
+    UI.take.marks[el.dataset.usn] = m;
+    el.className = 'seat ' + m;
+    el.setAttribute('aria-pressed', String(m === 'a'));
+  }
+
+  function teacherMarks() {
+    const me = meObj(), sid = me.subjects[0];
+    const list = DB.sectionStudents(UI.mSec);
+    const F = { ia1: ['IA test 1', 25], ia2: ['IA test 2', 25], ia3: ['IA test 3', 25], asg: ['Assignment', 10], prj: ['Project / lab', 15] };
+    const f = UI.mField, max = F[f][1];
+    const rows = list.map(function (st) {
+      const m = DB.marksOf(st, sid), v = m[f];
+      return '<tr><td class="num">' + st.roll + '</td><td>' + h(st.name) + '<div class="small faint">' + st.usn + '</div></td><td class="r"><input class="in sm num" type="number" min="0" max="' + max + '" step="0.5" data-usn="' + st.usn + '" value="' + (v === undefined ? '' : v) + '" aria-label="' + F[f][0] + ' for ' + h(st.name) + '"></td></tr>';
+    }).join('');
+    return '<div class="page-h"><div><h1>Marks</h1><p>' + h(SUBJ[sid].short) + ' · ' + h(SUBJ[sid].name) + '</p></div></div>' +
+      '<section class="card"><div class="row wrapr" style="margin-bottom:14px"><div class="seg">' + DB.SECTIONS.map(function (x) { return '<button class="' + (UI.mSec === x ? 'on' : '') + '" data-act="msec" data-v="' + x + '">Section ' + x + '</button>'; }).join('') + '</div>' +
+      '<select class="in" data-act="mfield" aria-label="Which marks">' + Object.keys(F).map(function (k) { return '<option value="' + k + '"' + (k === f ? ' selected' : '') + '>' + F[k][0] + ' (out of ' + F[k][1] + ')</option>'; }).join('') + '</select>' +
+      '<span class="sp"></span><button class="btn pri" data-act="save-marks">' + ic('upload') + 'Publish ' + F[f][0] + '</button></div>' +
+      '<div class="tbl-wrap"><table class="tbl" id="marks-tbl"><thead><tr><th>Roll</th><th>Student</th><th class="r">Marks /' + max + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="small faint" style="margin-top:10px">Leave a box empty if the student has not taken it yet. Students see published marks immediately.</p></section>';
+  }
+
+  function teacherHistory() {
+    const me = meObj(), log = DB.audit().filter(function (a) { return a.who === me.name; });
+    return '<div class="page-h"><div><h1>History</h1><p>What you have published from this browser.</p></div></div>' + activityList(log);
+  }
+
+  /* =================================================================
+     MENTOR
+     ================================================================= */
+  function spark(vals) {
+    if (vals.length < 2) return '';
+    const W = 90, H = 28, lo = 50, hi = 100;
+    const pts = vals.map(function (v, i) { return (i / (vals.length - 1) * W).toFixed(1) + ',' + (H - (Math.max(lo, v) - lo) / (hi - lo) * H).toFixed(1); });
+    const ty = (H - (THR - lo) / (hi - lo) * H).toFixed(1);
+    return '<svg class="spark" viewBox="0 0 90 28" aria-hidden="true"><line x1="0" x2="90" y1="' + ty + '" y2="' + ty + '"/><path d="M' + pts.join('L') + '"/></svg>';
+  }
+  function mentees() {
+    const me = meObj();
+    return DB.sectionStudents(me.section).slice(me.from, me.to);
+  }
+  function mentorView() {
+    const list = mentees().map(function (st) { const t = DB.tallyStudent(st); const rows = studentRows(st); return { st: st, t: t, low: rows.filter(function (r) { return r.st === 'below'; }) }; })
+      .sort(function (a, b) { return (a.t.pct || 0) - (b.t.pct || 0); });
+    const risk = list.filter(function (x) { return x.t.pct < THR || x.low.length; });
+    const shown = UI.mFilter === 'risk' ? risk : list;
+    const items = shown.map(function (x) {
+      const st = statusFor(x.t.pct, x.low.length ? 0 : 5);
+      const notes = DB.notes(x.st.usn).length;
+      return '<button class="mentee" data-act="mentee" data-usn="' + x.st.usn + '"><span class="avatar">' + h(initials(x.st.name)) + '</span>' +
+        '<span style="min-width:0"><b>' + h(x.st.name) + '</b><div class="small faint">' + x.st.usn + (x.low.length ? ' · low in ' + x.low.map(function (r) { return r.s.short; }).join(', ') : '') + (notes ? ' · ' + notes + ' note' + (notes > 1 ? 's' : '') : '') + '</div></span>' +
+        '<span class="row">' + spark(x.t.weeks) + '<span class="pill ' + st + ' num">' + pctTxt(x.t.pct) + '</span></span></button>';
+    }).join('');
+    return '<div class="page-h"><div><h1>Your mentees</h1><p>Section ' + meObj().section + ' · weekly attendance trend, worst first. The dotted line is ' + THR + '%.</p></div></div>' +
+      '<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><div class="k">Mentees</div><div class="v">' + list.length + '</div></div>' +
+      '<div class="card kpi"><div class="k">Need attention</div><div class="v" style="color:var(--bad-text)">' + risk.length + '</div><div class="s">below ' + THR + '% overall or in a subject</div></div>' +
+      '<div class="card kpi"><div class="k">Group average</div><div class="v">' + pctTxt(list.reduce(function (a, x) { return a + (x.t.pct || 0); }, 0) / (list.length || 1)) + '</div></div></div>' +
+      '<section class="card"><div class="card-h"><div class="seg"><button class="' + (UI.mFilter === 'risk' ? 'on' : '') + '" data-act="mfilter" data-v="risk">Needs attention (' + risk.length + ')</button><button class="' + (UI.mFilter === 'all' ? 'on' : '') + '" data-act="mfilter" data-v="all">Everyone</button></div></div>' +
+      '<div class="sess-list">' + (items || '<div class="empty"><b>All clear</b>Nobody needs attention right now.</div>') + '</div></section>';
+  }
+  function studentSheet(usn, withNotes) {
+    const st = DB.student(usn), t = DB.tallyStudent(st), rows = studentRows(st);
+    const notes = DB.notes(usn);
+    const tbl = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.bud < 0 ? '–' : r.bud) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="row" style="margin-bottom:14px"><span class="avatar" style="width:44px;height:44px">' + h(initials(st.name)) + '</span><div><h2 style="font-size:20px">' + h(st.name) + '</h2><div class="small faint">' + st.usn + ' · Section ' + st.section + ' · ' + st.batch + '</div></div><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' +
+      '<div class="row" style="margin-bottom:14px"><span class="bigval" style="font-size:36px">' + pctTxt(t.pct) + '</span><span class="muted small">overall · ' + t.att + ' of ' + t.held + ' classes</span></div>' + tbl +
+      (withNotes ? '<h3 style="margin:20px 0 8px">Mentor notes</h3><textarea class="in" id="note-txt" rows="3" placeholder="e.g. Spoke to parents on phone, will attend extra lab"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn pri sm" data-act="add-note" data-usn="' + usn + '">Save note</button></div>' +
+        '<div style="margin-top:10px">' + (notes.length ? notes.map(function (n) { return '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="small faint">' + new Date(n.at).toLocaleString() + ' · ' + h(n.by) + '</div>' + h(n.text) + '</div>'; }).join('') : '<p class="small faint">No notes yet.</p>') + '</div>' : '');
+  }
+
+  /* =================================================================
+     HOD
+     ================================================================= */
+  const HEAT_BINS = [[94, 'var(--heat5)', 'var(--ht5)'], [91, 'var(--heat4)', 'var(--ht4)'], [88, 'var(--heat3)', 'var(--ht3)'], [85, 'var(--heat2)', 'var(--ht2)'], [80, 'var(--heat1)', 'var(--ht1)'], [0, 'var(--heat0)', 'var(--ht0)']];
+  function heatStyle(p) { for (let i = 0; i < HEAT_BINS.length; i++) if (p >= HEAT_BINS[i][0]) return 'background:' + HEAT_BINS[i][1] + ';color:' + HEAT_BINS[i][2]; return ''; }
+  function heatLegend() {
+    return '<div class="heat-legend"><span>Attendance</span><span>under 80%</span><span class="sw">' + HEAT_BINS.slice().reverse().map(function (b) { return '<i style="background:' + b[1] + '"></i>'; }).join('') + '</span><span>94%+</span><span style="margin-left:10px">' + ic('alert', 13) + ' below ' + THR + '%</span></div>';
+  }
+  function hodOverview() {
+    const all = DB.sectionSummary(null);
+    const d = DB.today();
+    let total = 0, taken = 0;
+    DB.SECTIONS.forEach(function (sec) { DB.classesOn(sec, d).forEach(function (c) { if (c.free) return; const subs = c.split ? [c.map.K1, c.map.K2] : [c.subj]; subs.forEach(function (sid) { total++; if (DB.getSession(sec + '|' + d + '|' + c.pid + '|' + sid)) taken++; }); }); });
+    const pend = DB.timetables().filter(function (t) { return t.status === 'pending'; }).length;
+    const cols = SUBJECTS.length + 1;
+    let grid = '<div class="hh"></div>' + SUBJECTS.map(function (s) { return '<div class="hh">' + h(s.short) + '</div>'; }).join('') + '<div class="hh"><b>Overall</b></div>';
+    DB.SECTIONS.concat([null]).forEach(function (sec) {
+      grid += '<div class="rh">' + (sec ? 'Section ' + sec : 'All') + '</div>';
+      SUBJECTS.concat([null]).forEach(function (s) {
+        const sm = DB.sectionSummary(sec, s ? s.id : null);
+        const id = (sec || '*') + ':' + (s ? s.id : '*');
+        const tip = (sec ? 'Section ' + sec : 'All sections') + ' · ' + (s ? s.short : 'all subjects') + ': ' + pctTxt(sm.pct) + ' average, ' + sm.below + ' of ' + sm.n + ' students below ' + THR + '%';
+        grid += '<button class="cell ' + (UI.heatSel === id ? 'sel' : '') + '" style="' + heatStyle(sm.pct) + '" data-act="heat" data-sec="' + (sec || '') + '" data-sid="' + (s ? s.id : '') + '" data-tip="' + h(tip) + '" aria-label="' + h(tip) + '">' + (sm.pct === null ? '–' : sm.pct.toFixed(0)) + (sm.pct < THR ? '<span class="flag">' + ic('alert', 11) + '</span>' : '') + '</button>';
+      });
+    });
+    return '<div class="page-h"><div><h1>' + h(DB.DEPT.name) + '</h1><p>Semester ' + DB.DEPT.sem + ' · ' + DB.SECTIONS.length + ' sections · as of ' + fmtDate(d) + '</p></div></div>' +
+      '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Department attendance</div><div class="v">' + pctTxt(all.pct) + '</div><div class="s">target ' + THR + '%</div></div>' +
+      '<div class="card kpi"><div class="k">Students below ' + THR + '%</div><div class="v" style="color:var(--bad-text)">' + all.below + '</div><div class="s">of ' + all.n + '</div></div>' +
+      '<div class="card kpi"><div class="k">Attendance taken today</div><div class="v">' + taken + ' / ' + total + '</div><div class="s">classes published</div></div>' +
+      '<div class="card kpi"><div class="k">Timetables awaiting approval</div><div class="v">' + pend + '</div><div class="s"><a href="#/hod/timetable">Manage timetables</a></div></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Sections × subjects</h2><span class="sp"></span><span class="small muted">Tap a square for the students behind it</span></div>' +
+      '<div style="overflow-x:auto"><div class="heat" style="grid-template-columns:auto repeat(' + cols + ',minmax(48px,1fr));min-width:620px">' + grid + '</div></div>' + heatLegend() + '</section>';
+  }
+  function heatSheet(sec, sid) {
+    const list = (sec ? DB.sectionStudents(sec) : DB.students().filter(function (s) { return DB.SECTIONS.indexOf(s.section) >= 0; })).map(function (st) {
+      const t = DB.tallyStudent(st), p = sid ? t.per[sid] : { held: t.held, att: t.att, rem: t.rem };
+      return { st: st, held: p.held, att: p.att, pct: p.held ? p.att / p.held * 100 : null, need: needToReach(p.att, p.held, THR), bud: DB.budget(p.att, p.held, p.rem) };
+    }).filter(function (x) { return x.pct !== null && x.pct < THR; }).sort(function (a, b) { return a.pct - b.pct; });
+    const title = (sec ? 'Section ' + sec : 'All sections') + ' · ' + (sid ? SUBJ[sid].short : 'All subjects');
+    UI.defaulters = { title: title, list: list, sid: sid };
+    return '<div class="row" style="margin-bottom:6px"><h2 style="font-size:20px">' + h(title) + '</h2><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' +
+      '<p class="muted small" style="margin-bottom:14px">' + list.length + ' student' + (list.length === 1 ? '' : 's') + ' below ' + THR + '%, lowest first.</p>' +
+      (list.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Student</th><th class="r">%</th><th class="r">Attend next</th><th class="r">Recoverable</th></tr></thead><tbody>' +
+        list.map(function (x) { return '<tr class="click" data-act="stu-sheet" data-usn="' + x.st.usn + '"><td>' + h(x.st.name) + '<div class="small faint">' + x.st.usn + ' · ' + x.st.section + '</div></td><td class="r"><span class="pill below num">' + pctTxt(x.pct) + '</span></td><td class="r num">' + x.need + '</td><td class="r">' + (x.bud >= 0 ? '<span class="pill ok">Yes</span>' : '<span class="pill below">No</span>') + '</td></tr>'; }).join('') +
+        '</tbody></table></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn sm" data-act="dl-def">' + ic('down', 14) + 'Download list (CSV)</button></div>' : '<div class="empty"><b>Nobody below ' + THR + '%</b>Nice.</div>');
+  }
+
+  function hodStudents() {
+    const q = UI.q.toLowerCase();
+    const all = DB.students().filter(function (s) { return !q || (s.name + ' ' + s.usn + ' ' + s.section).toLowerCase().indexOf(q) >= 0; });
+    const mentorOf = function (st) { const m = DB.MENTORS.filter(function (m) { return m.section === st.section && st.roll > m.from && st.roll <= m.to; })[0]; return m ? m.name : '–'; };
+    const rows = all.slice(0, 200).map(function (st) {
+      const t = DB.tallyStudent(st);
+      return '<tr class="click" data-act="stu-sheet" data-usn="' + st.usn + '"><td class="mono small">' + st.usn + '</td><td>' + h(st.name) + (st.imported ? ' <span class="pill info">imported</span>' : '') + '</td><td>' + h(st.section) + '</td><td>' + h(st.batch || '') + '</td><td class="small">' + h(mentorOf(st)) + '</td><td class="r">' + (t.pct === null ? '<span class="faint small">no data yet</span>' : '<span class="pill ' + statusFor(t.pct, 5) + ' num">' + pctTxt(t.pct) + '</span>') + '</td></tr>';
+    }).join('');
+    return '<div class="page-h"><div><h1>Students</h1><p>' + DB.students().length + ' students. Bring in your existing records from Excel with Import.</p></div><span class="sp"></span><button class="btn pri" data-act="import">' + ic('upload') + 'Import from Excel / CSV</button></div>' +
+      '<section class="card"><div class="row" style="margin-bottom:12px"><input class="in" style="flex:1" type="search" placeholder="Search by name, USN or section" value="' + h(UI.q) + '" data-act="search" aria-label="Search students"></div>' +
+      '<div class="tbl-wrap" style="max-height:620px"><table class="tbl"><thead><tr><th>USN</th><th>Name</th><th>Sec</th><th>Batch</th><th>Mentor</th><th class="r">Attendance</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (all.length > 200 ? '<p class="small faint" style="margin-top:8px">Showing the first 200. Search to narrow down.</p>' : '') + '</section>';
+  }
+
+  /* ----- CSV import ----- */
+  const SENSITIVE = /aadha?ar|address|father|mother|parent|guardian|income|caste|religion|category|blood|dob|birth|pan\b|bank|account/i;
+  const COLMAP = { usn: /^(usn|reg|register|roll\s*no|enrol)/i, name: /^(student\s*)?name|full\s*name/i, section: /^(sec|section|class|div)/i, batch: /^(batch|lab)/i, email: /mail/i, phone: /phone|mobile|contact/i };
+  function parseCSV(text) {
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',' || ch === '\t') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+      else cur += ch;
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  function importSheet() {
+    const I = UI.imp || {};
+    let body = '';
+    if (!I.rows) {
+      body = '<div class="drop" id="drop"><p style="font-weight:700;font-size:16px;margin-bottom:6px">Drop a CSV file here</p><p class="small muted" style="margin-bottom:14px">In Excel: File → Save As → <b>CSV (Comma delimited)</b>. The file is read in your browser only.</p>' +
+        '<label class="btn pri">' + ic('upload') + 'Choose file<input type="file" accept=".csv,.tsv,.txt" data-act="imp-file" hidden></label></div>' +
+        '<p class="small muted" style="margin:14px 0 6px">Or paste rows copied from Excel (with the heading row):</p><textarea class="in" rows="5" id="imp-paste" placeholder="USN,Name,Section,Batch,Email&#10;4PR26AI201,Test Student,D,K1,test@example.com"></textarea>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="imp-template">' + ic('down', 14) + 'Download a template</button><span class="sp"></span><button class="btn sm" data-act="imp-paste">Read pasted rows</button></div>';
+    } else {
+      const hd = I.head;
+      const map = {}; Object.keys(COLMAP).forEach(function (k) { const i = hd.findIndex(function (x) { return COLMAP[k].test(x.trim()); }); if (i >= 0) map[k] = i; });
+      const dropped = hd.filter(function (x) { return SENSITIVE.test(x); });
+      const unused = hd.filter(function (x, i) { return !SENSITIVE.test(x) && Object.keys(map).every(function (k) { return map[k] !== i; }); });
+      const recs = I.rows.map(function (r) { return { usn: (r[map.usn] || '').trim().toUpperCase(), name: (r[map.name] || '').trim(), section: (r[map.section] || '').trim().toUpperCase() || '?', batch: (r[map.batch] || '').trim().toUpperCase(), email: map.email !== undefined ? (r[map.email] || '').trim() : '', roll: 0 }; });
+      const bad = recs.filter(function (r) { return !r.usn || !r.name; });
+      const good = recs.filter(function (r) { return r.usn && r.name; });
+      I.good = good;
+      body = '<div class="steps"><span class="done">1 · File read</span><span class="on">2 · Check</span><span>3 · Import</span></div>' +
+        '<p style="margin-bottom:10px"><b>' + good.length + '</b> students ready' + (bad.length ? ', <b style="color:var(--bad-text)">' + bad.length + '</b> rows skipped (missing USN or name)' : '') + '.</p>' +
+        (map.usn === undefined || map.name === undefined ? '<p class="pill below" style="margin-bottom:10px">' + ic('alert') + 'Could not find a USN or Name column. Check your heading row.</p>' : '') +
+        '<div class="small" style="margin-bottom:10px">' + Object.keys(map).map(function (k) { return '<span class="pill ok" style="margin:0 4px 4px 0">' + k + ' ← ' + h(hd[map[k]]) + '</span>'; }).join('') + '</div>' +
+        (dropped.length ? '<div class="card" style="background:var(--warn-soft);border-color:transparent;box-shadow:none;padding:12px;margin-bottom:10px"><b class="small" style="color:var(--warn-text)">' + ic('shield', 14) + ' Left out for privacy:</b> <span class="small">' + dropped.map(h).join(', ') + '</span><div class="small muted" style="margin-top:4px">Present does not need these, so they are never stored.</div></div>' : '') +
+        (unused.length ? '<p class="small faint" style="margin-bottom:10px">Not used: ' + unused.map(h).join(', ') + '</p>' : '') +
+        '<div class="tbl-wrap" style="max-height:260px"><table class="tbl"><thead><tr><th>USN</th><th>Name</th><th>Sec</th><th>Batch</th></tr></thead><tbody>' + good.slice(0, 50).map(function (r) { return '<tr><td class="mono small">' + h(r.usn) + '</td><td>' + h(r.name) + '</td><td>' + h(r.section) + '</td><td>' + h(r.batch) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<div class="row" style="margin-top:14px"><button class="btn ghost" data-act="imp-back">Start over</button><span class="sp"></span><button class="btn pri" data-act="imp-go" ' + (good.length ? '' : 'disabled') + '>Import ' + good.length + ' students</button></div>';
+    }
+    return '<div class="row" style="margin-bottom:14px"><h2 style="font-size:20px">Import students</h2><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' + body;
+  }
+
+  /* ----- timetable: edit / upload -> preview -> approval ----- */
+  function slotLabel(sl) {
+    if (!sl) return '';
+    if (sl.k === 's') return SUBJ[sl.s] ? SUBJ[sl.s].short : '?' + sl.s;
+    if (sl.k === 'b') return 'K1 ' + (SUBJ[sl.m.K1] || {}).short + ' / K2 ' + (SUBJ[sl.m.K2] || {}).short;
+    return sl.l;
+  }
+  function slotVal(sl) { if (!sl) return ''; if (sl.k === 's') return 's:' + sl.s; if (sl.k === 'b') return 'b:' + sl.m.K1 + ':' + sl.m.K2; return 'n:' + sl.l; }
+  function valSlot(v) {
+    if (!v) return null;
+    const p = v.split(':');
+    if (p[0] === 's') return { k: 's', s: p[1] };
+    if (p[0] === 'b') return { k: 'b', m: { K1: p[1], K2: p[2] } };
+    return { k: 'n', l: p[1] };
+  }
+  const SLOT_OPTS = [['', '—']].concat(SUBJECTS.map(function (s) { return ['s:' + s.id, s.short]; })).concat([['b:chem:pp', 'Lab K1 CHEM / K2 PP'], ['b:pp:chem', 'Lab K1 PP / K2 CHEM'], ['n:T', 'Tutorial'], ['n:LIB', 'Library']]);
+  function ttGrid(tt, opts) {
+    opts = opts || {};
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    let g = '<div class="c hd"></div>' + DB.PERIODS.map(function (p) { return '<div class="c hd">P' + p.label + '<br>' + hm(p.start).replace(/ (am|pm)/, '') + '</div>'; }).join('');
+    days.forEach(function (dn, d) {
+      g += '<div class="c hd" style="display:grid;place-items:center">' + dn + '</div>';
+      DB.PERIODS.forEach(function (p) {
+        const sl = (tt[d] || {})[p.id];
+        if (opts.edit) {
+          g += '<select class="in sm" style="width:100%;padding:0 4px;font-size:12px" data-act="tt-cell" data-d="' + d + '" data-p="' + p.id + '" aria-label="' + dn + ' period ' + p.label + '">' + SLOT_OPTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === slotVal(sl) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+        } else {
+          const prev = opts.compare ? (opts.compare[d] || {})[p.id] : undefined;
+          const chg = opts.compare && slotVal(prev) !== slotVal(sl);
+          const bad = sl && ((sl.k === 's' && !SUBJ[sl.s]) || (sl.k === 'b' && (!SUBJ[sl.m.K1] || !SUBJ[sl.m.K2])));
+          const col = sl && sl.k === 's' && SUBJ[sl.s] ? 'border-left:4px solid ' + sc(sl.s) : '';
+          g += '<div class="c ' + (bad ? 'bad' : '') + (chg ? ' chg' : '') + (sl && sl.k === 'n' ? ' free' : '') + '" style="' + col + '"' + (chg ? ' title="Changed"' : '') + '>' + h(slotLabel(sl)) + '</div>';
+        }
+      });
+    });
+    return '<div style="overflow-x:auto"><div class="ttg" style="grid-template-columns:46px repeat(' + DB.PERIODS.length + ',minmax(78px,1fr));min-width:640px">' + g + '</div></div>';
+  }
+  function parseTTcsv(text) {
+    // Day,P1,...,P7 ; cells: subject short (MATHS), "LAB K1 CHEM / K2 PP", T, LIB or blank
+    const rows = parseCSV(text), out = {}, errs = [];
+    const by = {}; SUBJECTS.forEach(function (s) { by[s.short.toUpperCase()] = s.id; });
+    const DN = { MON: 0, TUE: 1, WED: 2, THU: 3, FRI: 4 };
+    rows.forEach(function (r, ri) {
+      const d = DN[(r[0] || '').trim().slice(0, 3).toUpperCase()];
+      if (d === undefined) { if (ri) errs.push('Row ' + (ri + 1) + ': unknown day "' + r[0] + '"'); return; }
+      out[d] = {};
+      DB.PERIODS.forEach(function (p, i) {
+        const v = (r[i + 1] || '').trim().toUpperCase();
+        if (!v) return;
+        const lab = v.match(/K1\W*([A-Z]+)\W+K2\W*([A-Z]+)/);
+        if (lab) out[d][p.id] = { k: 'b', m: { K1: by[lab[1]] || lab[1].toLowerCase(), K2: by[lab[2]] || lab[2].toLowerCase() } };
+        else if (v === 'T' || v === 'LIB' || v === 'FREE') out[d][p.id] = { k: 'n', l: v };
+        else out[d][p.id] = { k: 's', s: by[v] || v.toLowerCase() };
+      });
+    });
+    for (let d = 0; d < 5; d++) if (!out[d]) { out[d] = {}; errs.push('No row for ' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][d]); }
+    return { tt: out, errs: errs };
+  }
+  function ttToCSV(tt) {
+    const rows = [['Day'].concat(DB.PERIODS.map(function (p) { return 'P' + p.label; }))];
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].forEach(function (dn, d) { rows.push([dn].concat(DB.PERIODS.map(function (p) { const sl = (tt[d] || {})[p.id]; return sl ? (sl.k === 'b' ? 'LAB ' + slotLabel(sl) : slotLabel(sl)) : ''; }))); });
+    return csv(rows);
+  }
+  function hodTimetable() {
+    const sec = UI.ttSec, cur = DB.ttFor(sec, DB.today());
+    const mine = DB.timetables().slice().reverse();
+    let editor;
+    if (UI.ttStep === 0) {
+      editor = '<div class="row wrapr"><button class="btn pri" data-act="tt-start">' + ic('pen') + 'Edit in a grid</button>' +
+        '<label class="btn">' + ic('upload') + 'Upload CSV<input type="file" accept=".csv,.txt" data-act="tt-file" hidden></label>' +
+        '<button class="btn" disabled title="Planned for a later version">' + ic('camera') + 'Scan a photo · later</button>' +
+        '<button class="btn ghost sm" data-act="tt-template">' + ic('down', 14) + 'CSV template</button></div>';
+    } else if (UI.ttStep === 1) {
+      editor = '<div class="steps"><span class="on">1 · Edit</span><span>2 · Preview</span><span>3 · Approval</span></div>' + ttGrid(UI.ttDraft, { edit: true }) +
+        '<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="tt-cancel">Cancel</button><span class="sp"></span><button class="btn pri" data-act="tt-preview">Preview changes ' + ic('right') + '</button></div>';
+    } else {
+      const bad = UI.ttErrs && UI.ttErrs.length;
+      editor = '<div class="steps"><span class="done">1 · Edit</span><span class="on">2 · Preview</span><span>3 · Approval</span></div>' +
+        (bad ? '<div class="pill below" style="margin-bottom:10px;white-space:normal">' + ic('alert') + h(UI.ttErrs.join('; ')) + '</div>' : '') +
+        '<p class="small muted" style="margin-bottom:8px">Outlined cells changed. Red cells have a subject Present does not know.</p>' + ttGrid(UI.ttDraft, { compare: cur }) +
+        '<div class="row wrapr" style="margin-top:12px"><button class="btn ghost" data-act="tt-start-keep">Back to edit</button><span class="sp"></span><label class="small muted row">Takes effect from <input class="in sm" type="date" id="tt-from" min="' + DB.today() + '" max="' + RANGE_END + '" value="' + (UI.ttFrom || addDays(DB.today(), 1)) + '"></label>' +
+        '<button class="btn pri" data-act="tt-submit">Send to Principal for approval</button></div>';
+    }
+    return '<div class="page-h"><div><h1>Timetables</h1><p>Change a section\'s timetable: edit or upload, preview, then the Principal approves it.</p></div></div>' +
+      '<section class="card"><div class="card-h"><div class="seg">' + DB.SECTIONS.map(function (x) { return '<button class="' + (sec === x ? 'on' : '') + '" data-act="tt-sec" data-v="' + x + '">Section ' + x + '</button>'; }).join('') + '</div><span class="sp"></span><span class="small muted">Current timetable</span></div>' +
+      (UI.ttStep ? '' : ttGrid(cur)) + '<div style="margin-top:16px">' + editor + '</div></section>' +
+      '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Submitted</h2></div>' +
+      (mine.length ? '<div class="sess-list">' + mine.map(function (t) { return '<div class="sess" style="grid-template-columns:1fr auto"><span><b>Section ' + t.section + '</b> · from ' + fmtDate(t.from) + '<div class="small faint">' + new Date(t.at).toLocaleString() + ' · ' + h(t.by) + '</div></span><span class="pill ' + (t.status === 'approved' ? 'ok' : t.status === 'rejected' ? 'below' : 'edge') + '">' + (t.status === 'approved' ? 'Approved' : t.status === 'rejected' ? 'Sent back' : 'Waiting for Principal') + '</span></div>'; }).join('') + '</div>' : '<p class="small faint">Nothing submitted yet.</p>') + '</section>';
+  }
+
+  function activityList(log) {
+    if (!log.length) return '<section class="card"><div class="empty"><b>Nothing yet</b>Actions taken in the demo show up here.</div></section>';
+    return '<section class="card"><div class="sess-list">' + log.slice(0, 60).map(function (a) { return '<div class="sess" style="grid-template-columns:auto 1fr"><span class="avatar" style="width:30px;height:30px;font-size:11px">' + h(initials(a.who)) + '</span><span>' + h(a.what) + '<div class="small faint">' + h(a.who) + ' · ' + new Date(a.at).toLocaleString() + '</div></span></div>'; }).join('') + '</div></section>';
+  }
+
+  /* =================================================================
+     PRINCIPAL
+     ================================================================= */
+  function principalCollege() {
+    const g = DB.deptGrid();
+    let n = 0, w = 0, below = 0;
+    g.forEach(function (r) { r.sems.forEach(function (c) { n += c.n; w += c.pct * c.n; below += c.below; }); });
+    const pend = DB.timetables().filter(function (t) { return t.status === 'pending'; }).length;
+    let grid = '<div class="hh"></div>' + [1, 3, 5, 7].map(function (s) { return '<div class="hh">Sem ' + s + '</div>'; }).join('');
+    g.forEach(function (r) {
+      grid += '<div class="rh">' + h(r.dept.name) + '</div>';
+      r.sems.forEach(function (c) {
+        const tip = r.dept.name + ', semester ' + c.sem + ': ' + pctTxt(c.pct) + ' average, ' + c.below + ' of ' + c.n + ' below ' + THR + '%' + (c.live ? ' (live demo data, tap to open)' : ' (illustrative)');
+        grid += '<button class="cell" style="' + heatStyle(c.pct) + (c.live ? ';outline:2px dashed var(--accent);outline-offset:2px' : '') + '" data-act="' + (c.live ? 'p-open' : 'p-cell') + '" data-tip="' + h(tip) + '" aria-label="' + h(tip) + '">' + c.pct.toFixed(0) + (c.pct < THR ? '<span class="flag">' + ic('alert', 11) + '</span>' : '') + '</button>';
+      });
+    });
+    return '<div class="page-h"><div><h1>College overview</h1><p>Every department and semester, coloured by attendance.</p></div></div>' +
+      '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">College attendance</div><div class="v">' + pctTxt(w / n) + '</div><div class="s">' + n.toLocaleString() + ' students</div></div>' +
+      '<div class="card kpi"><div class="k">Below ' + THR + '%</div><div class="v" style="color:var(--bad-text)">' + below + '</div><div class="s">' + pctTxt(below / n * 100) + ' of students</div></div>' +
+      '<div class="card kpi"><div class="k">Departments</div><div class="v">' + g.length + '</div></div>' +
+      '<div class="card kpi"><div class="k">Approvals waiting</div><div class="v">' + pend + '</div><div class="s"><a href="#/principal/approvals">Open approvals</a></div></div></div>' +
+      '<section class="card"><div class="card-h"><h2>Departments × semesters</h2><span class="sp"></span><span class="small muted">The dashed square is the live demo; tap it</span></div>' +
+      '<div style="overflow-x:auto"><div class="heat" style="grid-template-columns:auto repeat(4,minmax(64px,1fr));min-width:420px">' + grid + '</div></div>' + heatLegend() +
+      '<p class="small faint" style="margin-top:10px">Only AI & ML semester 1 is backed by sample student records in this demo; other squares are illustrative numbers.</p></section>';
+  }
+  function principalApprovals() {
+    const list = DB.timetables().slice().reverse();
+    const pending = list.filter(function (t) { return t.status === 'pending'; });
+    return '<div class="page-h"><div><h1>Approvals</h1><p>Timetable changes sent by HODs.</p></div></div>' +
+      (pending.length ? pending.map(function (t) {
+        return '<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Section ' + t.section + ' · ' + h(DB.DEPT.name) + '</h2><span class="sp"></span><span class="pill edge">Waiting</span></div>' +
+          '<p class="small muted" style="margin-bottom:10px">From ' + h(t.by) + ' · takes effect ' + fmtDate(t.from, true) + ' · outlined cells changed</p>' + ttGrid(t.grid, { compare: DB.ttFor(t.section, DB.today()) }) +
+          '<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-act="tt-decide" data-id="' + t.id + '" data-ok="0">Send back</button><button class="btn good" data-act="tt-decide" data-id="' + t.id + '" data-ok="1">' + ic('check') + 'Approve</button></div></section>';
+      }).join('') : '<section class="card"><div class="empty"><b>Inbox zero</b>No timetables waiting. Sign in as the HOD to send one.</div></section>') +
+      (list.length > pending.length ? '<h3 style="margin:18px 0 8px">Decided</h3>' + activityList(list.filter(function (t) { return t.status !== 'pending'; }).map(function (t) { return { who: t.decidedBy || '', what: (t.status === 'approved' ? 'Approved' : 'Sent back') + ' timetable for section ' + t.section + ' from ' + fmtDate(t.from), at: t.at }; })) : '');
+  }
+
+  const VIEWS = {
+    student: { home: studentHome, calendar: studentCalendar, marks: studentMarks, targets: studentTargets },
+    teacher: { today: teacherToday, take: teacherTake, marks: teacherMarks, history: teacherHistory },
+    mentor: { mentees: mentorView },
+    hod: { overview: hodOverview, students: hodStudents, timetable: hodTimetable, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Everything published in the department (from this browser).</p></div></div>' + activityList(DB.audit()); } },
+    principal: { college: principalCollege, approvals: principalApprovals, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Recent actions across the college (from this browser).</p></div></div>' + activityList(DB.audit()); } }
+  };
+
+  /* =================================================================
+     SHEETS, CLOCK, CREDITS
+     ================================================================= */
+  function openSheet(html) {
+    closeSheet();
+    const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.dataset.act = 'close';
+    const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.innerHTML = html;
+    document.body.appendChild(bg); document.body.appendChild(sh);
+    const f = sh.querySelector('button, input, textarea, select'); if (f) f.focus();
+  }
+  function closeSheet() { $$('.sheet, .sheet-bg').forEach(function (e) { e.remove(); }); }
+  function refreshSheet(html) { const s = $('.sheet'); if (s) s.innerHTML = html; else openSheet(html); }
+
+  function clockSheet() {
+    const m = DB.nowMin();
+    return '<div class="row" style="margin-bottom:10px"><h2 style="font-size:20px">Demo clock</h2><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' +
+      '<p class="muted small" style="margin-bottom:14px">Move the time of day to see the live timeline and “now” highlights change. The date stays ' + fmtDate(DB.today(), true) + '.</p>' +
+      '<div class="bigval" id="clk-v">' + hm(m) + '</div><input class="slider" type="range" min="480" max="1020" step="5" value="' + Math.min(1020, Math.max(480, m)) + '" data-act="clk">' +
+      '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="clk-real">Use real time</button><span class="sp"></span><button class="btn pri sm" data-act="close">Done</button></div>';
+  }
+
+  function credits() {
+    const c = CREDITS;
+    const el = document.createElement('div'); el.className = 'credits'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Credits');
+    el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="ctl"><button data-act="cr-replay">Replay</button><button data-act="cr-close">Close</button></div>' +
+      '<div class="roll"><div class="blk" style="margin-bottom:90px">' + logo().replace('<svg', '<svg width="72" height="72"') + '<h2>Present</h2><div class="sub">' + h(c.tagline) + '</div></div>' +
+      '<div class="blk" style="margin-bottom:110px"><div class="role-t">' + h(c.creatorLine) + '</div><div class="nm star">' + h(c.creator) + '</div></div>' +
+      c.blocks.map(function (b) { return '<div class="blk"><div class="role-t">' + h(b.role) + '</div>' + b.names.map(function (n) { return '<div class="nm" style="font-size:clamp(20px,3.6vw,30px)">' + h(n) + '</div>'; }).join('') + '</div>'; }).join('') +
+      '<div class="blk" style="margin-top:120px"><div class="nm">' + h(c.closing) + '</div><div class="sub" style="margin-top:18px">© ' + new Date().getFullYear() + ' ' + h(c.creator) + '</div></div></div>';
+    document.body.appendChild(el);
+    const roll = el.querySelector('.roll');
+    roll.addEventListener('animationend', function () { roll.classList.add('still'); });
+    starfield(el.querySelector('canvas'), el);
+    el.querySelector('[data-act="cr-close"]').focus();
+  }
+  function starfield(cv, host) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = cv.getContext('2d'); let W, H, stars = [];
+    function size() { const r = Math.min(2, window.devicePixelRatio || 1); W = cv.width = host.clientWidth * r; H = cv.height = host.clientHeight * r; }
+    size();
+    for (let i = 0; i < 140; i++) stars.push({ x: Math.random(), y: Math.random(), z: Math.random() * 0.8 + 0.2, t: Math.random() * 6 });
+    function frame() {
+      if (!host.isConnected) return;
+      ctx.clearRect(0, 0, W, H);
+      stars.forEach(function (s) {
+        s.y -= 0.0006 * s.z; if (s.y < 0) { s.y = 1; s.x = Math.random(); }
+        s.t += 0.03;
+        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.t)) * s.z;
+        ctx.fillStyle = s.z > 0.85 ? '#ffd98a' : '#cfd8ff';
+        ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.z * 1.8, 0, 6.283); ctx.fill();
+      });
+      requestAnimationFrame(frame);
+    }
+    window.addEventListener('resize', size);
+    frame();
+  }
+
+  /* =================================================================
+     EVENTS
+     ================================================================= */
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  document.addEventListener('mouseover', function (e) {
+    const t = e.target.closest('[data-tip]');
+    if (!t) { tip.classList.remove('on'); return; }
+    tip.textContent = t.dataset.tip; tip.classList.add('on');
+    const r = t.getBoundingClientRect();
+    const x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+    const y = r.top - tip.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - tip.offsetHeight - 8;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  window.addEventListener('scroll', function () { tip.classList.remove('on'); }, { passive: true });
+
+  document.addEventListener('click', function (e) {
+    const seat = e.target.closest('.seat');
+    if (seat && UI.take) {
+      const m = UI.take.marks[seat.dataset.usn];
+      seat.style.transitionDelay = '0ms';
+      setSeat(seat, m === 'p' ? 'a' : 'p'); buzz(); updateCounts(); return;
+    }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if (el.tagName === 'SELECT' || el.tagName === 'INPUT' && el.type !== 'button') return;
+    switch (a) {
+      case 'pick': UI.pick = el.dataset.role; render(); setTimeout(function () { const p = $('.picker'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); break;
+      case 'login': ME = { role: UI.pick, id: el.dataset.id }; lsSet(LS_SESSION, JSON.stringify(ME)); UI.pick = null; go('#/' + ME.role); window.scrollTo(0, 0); break;
+      case 'signout': ME = null; lsSet(LS_SESSION, null); UI.take = null; go('#/'); break;
+      case 'theme': { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; lsSet(LS_THEME, t); render(); break; }
+      case 'credits': credits(); break;
+      case 'cr-close': $('.credits').remove(); break;
+      case 'cr-replay': $('.credits').remove(); credits(); break;
+      case 'reset': if (confirm('Clear everything done in this demo (attendance taken, marks, notes, imports, timetables)?')) { DB.reset(); UI.take = null; toast('Demo data reset'); render(); } break;
+      case 'clock': openSheet(clockSheet()); break;
+      case 'clk-real': DB.setClock(null); refreshSheet(clockSheet()); rerenderBehind(); break;
+      case 'close': closeSheet(); break;
+      case 'month': { const d = dateOf(UI.month + '-01'); d.setMonth(d.getMonth() + (+el.dataset.d)); UI.month = keyOf(d).slice(0, 7); render(); break; }
+      case 'open-sess': UI.take = null; go('#/teacher/take/' + encodeURIComponent(el.dataset.key)); window.scrollTo(0, 0); break;
+      case 'all-present': $$('.seat').forEach(function (s, i) { s.style.transitionDelay = ((i % 8) * 25 + Math.floor(i / 8) * 40) + 'ms'; setSeat(s, 'p'); }); buzz(); updateCounts(); break;
+      case 'clear-marks': $$('.seat').forEach(function (s) { s.style.transitionDelay = '0ms'; setSeat(s, ''); }); updateCounts(); break;
+      case 'publish': {
+        const s = findSession(el.dataset.key);
+        const absent = Object.keys(UI.take.marks).filter(function (u) { return UI.take.marks[u] === 'a'; });
+        DB.saveSession(s, absent, meObj().name); UI.take = null;
+        toast('Published · ' + absent.length + ' absent. Students can see it now.'); go('#/teacher/today'); break;
+      }
+      case 'msec': UI.mSec = el.dataset.v; render(); break;
+      case 'save-marks': {
+        const me = meObj(), sid = me.subjects[0], vals = {}; let bad = 0;
+        const max = { ia1: 25, ia2: 25, ia3: 25, asg: 10, prj: 15 }[UI.mField];
+        $$('#marks-tbl input').forEach(function (i) {
+          const v = i.value.trim(); i.style.borderColor = '';
+          if (v === '') { vals[i.dataset.usn] = ''; return; }
+          const n = Number(v); if (!isFinite(n) || n < 0 || n > max) { bad++; i.style.borderColor = 'var(--bad)'; return; }
+          vals[i.dataset.usn] = n;
+        });
+        if (bad) { toast(bad + ' mark' + (bad > 1 ? 's are' : ' is') + ' outside 0–' + max + '. Fix the red boxes.'); break; }
+        DB.saveMarks(sid, UI.mSec, UI.mField, vals, me.name); toast('Marks published for section ' + UI.mSec); break;
+      }
+      case 'mfilter': UI.mFilter = el.dataset.v; render(); break;
+      case 'mentee': openSheet(studentSheet(el.dataset.usn, true)); break;
+      case 'stu-sheet': openSheet(studentSheet(el.dataset.usn, ME.role === 'mentor')); break;
+      case 'add-note': { const t = $('#note-txt').value.trim(); if (!t) break; DB.addNote(el.dataset.usn, t, meObj().name); refreshSheet(studentSheet(el.dataset.usn, true)); toast('Note saved'); break; }
+      case 'heat': UI.heatSel = (el.dataset.sec || '*') + ':' + (el.dataset.sid || '*'); $$('.heat .cell').forEach(function (c) { c.classList.remove('sel'); }); el.classList.add('sel'); openSheet(heatSheet(el.dataset.sec || null, el.dataset.sid || null)); break;
+      case 'dl-def': { const D = UI.defaulters; download('defaulters-' + D.title.replace(/\W+/g, '-').toLowerCase() + '.csv', csv([['USN', 'Name', 'Section', 'Attendance %', 'Attend next to recover']].concat(D.list.map(function (x) { return [x.st.usn, x.st.name, x.st.section, x.pct.toFixed(1), x.need]; })))); break; }
+      case 'import': UI.imp = {}; openSheet(importSheet()); bindDrop(); break;
+      case 'imp-template': download('present-students-template.csv', 'USN,Name,Section,Batch,Email\n4PR26AI201,Example Student,D,K1,example@college.edu\n'); break;
+      case 'imp-paste': { const t = $('#imp-paste').value; if (t.trim()) readImport(t); break; }
+      case 'imp-back': UI.imp = {}; refreshSheet(importSheet()); bindDrop(); break;
+      case 'imp-go': DB.importStudents(UI.imp.good, meObj().name); toast(UI.imp.good.length + ' students imported'); UI.imp = null; closeSheet(); render(); break;
+      case 'tt-sec': UI.ttSec = el.dataset.v; UI.ttStep = 0; render(); break;
+      case 'tt-start': UI.ttDraft = JSON.parse(JSON.stringify(DB.ttFor(UI.ttSec, DB.today()))); UI.ttErrs = []; UI.ttStep = 1; render(); break;
+      case 'tt-start-keep': UI.ttStep = 1; render(); break;
+      case 'tt-cancel': UI.ttStep = 0; render(); break;
+      case 'tt-preview': UI.ttStep = 2; render(); break;
+      case 'tt-template': download('timetable-section-' + UI.ttSec + '.csv', ttToCSV(DB.ttFor(UI.ttSec, DB.today()))); break;
+      case 'tt-submit': {
+        if (UI.ttErrs && UI.ttErrs.length && !confirm('There are problems in this timetable. Send anyway?')) break;
+        const from = $('#tt-from').value || addDays(DB.today(), 1);
+        DB.submitTimetable(UI.ttSec, UI.ttDraft, from, meObj().name); UI.ttStep = 0; toast('Sent to the Principal'); render(); break;
+      }
+      case 'tt-decide': DB.decideTimetable(el.dataset.id, el.dataset.ok === '1', meObj().name); toast(el.dataset.ok === '1' ? 'Approved. The new timetable is live from its start date.' : 'Sent back to the HOD'); render(); break;
+      case 'p-open': openSheet('<div class="row" style="margin-bottom:10px"><h2 style="font-size:20px">AI & ML · Semester 1</h2><span class="sp"></span><button class="btn icon ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' + DB.SECTIONS.map(function (s) { const m = DB.sectionSummary(s); return '<div class="sess" style="grid-template-columns:1fr auto;margin-bottom:8px" data-tip=""><span><b>Section ' + s + '</b><div class="small faint">' + m.below + ' of ' + m.n + ' below ' + THR + '%</div></span><span class="pill ' + statusFor(m.pct, 5) + '">' + pctTxt(m.pct) + '</span></div>'; }).join('') + '<p class="small faint" style="margin-top:8px">The HOD view has the full subject-by-section heatmap.</p>'); break;
+      case 'p-cell': toast('Illustrative square: only AI & ML semester 1 has sample records in this demo.'); break;
+    }
+  });
+  document.addEventListener('input', function (e) {
+    const el = e.target, a = el.dataset.act;
+    if (a === 'tgt') { UI.tgt = +el.value; rerenderKeepFocus('[data-act=tgt]'); }
+    else if (a === 'ext') { UI.ext = +el.value; rerenderKeepFocus('[data-act=ext]'); }
+    else if (a === 'clk') { DB.setClock(+el.value); $('#clk-v').textContent = hm(+el.value); rerenderBehind(); }
+    else if (a === 'search') { UI.q = el.value; rerenderKeepFocus('[data-act=search]'); }
+  });
+  document.addEventListener('change', function (e) {
+    const el = e.target, a = el.dataset.act;
+    if (a === 'mfield') { UI.mField = el.value; render(); }
+    else if (a === 'tt-cell') { const v = valSlot(el.value); if (!UI.ttDraft[el.dataset.d]) UI.ttDraft[el.dataset.d] = {}; if (v) UI.ttDraft[el.dataset.d][el.dataset.p] = v; else delete UI.ttDraft[el.dataset.d][el.dataset.p]; }
+    else if (a === 'tt-file' && el.files[0]) { const r = new FileReader(); r.onload = function () { const p = parseTTcsv(String(r.result)); UI.ttDraft = p.tt; UI.ttErrs = p.errs; UI.ttStep = 2; render(); }; r.readAsText(el.files[0]); }
+    else if (a === 'imp-file' && el.files[0]) { const r = new FileReader(); r.onload = function () { readImport(String(r.result)); }; r.readAsText(el.files[0]); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if ($('.credits')) $('.credits').remove(); else closeSheet(); }
+  });
+  function readImport(text) {
+    const rows = parseCSV(text.replace(/^﻿/, ''));
+    if (rows.length < 2) { toast('Need a heading row and at least one student'); return; }
+    UI.imp = { head: rows[0], rows: rows.slice(1) };
+    refreshSheet(importSheet());
+  }
+  function bindDrop() {
+    const d = $('#drop'); if (!d) return;
+    d.addEventListener('dragover', function (e) { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', function () { d.classList.remove('over'); });
+    d.addEventListener('drop', function (e) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { const r = new FileReader(); r.onload = function () { readImport(String(r.result)); }; r.readAsText(f); } });
+  }
+  function rerenderKeepFocus(sel) {
+    const pos = document.activeElement && document.activeElement.selectionStart;
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+    const el = $(sel); if (el) { el.focus(); if (pos !== undefined && el.setSelectionRange && el.type === 'search') el.setSelectionRange(pos, pos); }
+  }
+  function rerenderBehind() {
+    // re-render the page under an open sheet without closing it
+    const sh = $('.sheet'), bg = $('.sheet-bg');
+    const y = window.scrollY;
+    if (sh) { sh.remove(); bg.remove(); }
+    const R = parseRoute();
+    if (ME && meObj()) { $('#app').innerHTML = header(R) + '<main class="wrap">' + (VIEWS[ME.role][R.tab] || VIEWS[ME.role][ROLES[ME.role].tabs[0][0]])(R) + '</main>' + footer(); after(R); }
+    window.scrollTo(0, y);
+    if (sh) { document.body.appendChild(bg); document.body.appendChild(sh); }
+  }
+
+  /* ---------- start ---------- */
+  const th = lsGet(LS_THEME); if (th) document.documentElement.dataset.theme = th;
+  window.addEventListener('hashchange', function () { render(); });
+  render();
+  // keep the "now" highlight moving
+  setInterval(function () { if (ME && !$('.sheet') && !$('.credits') && (ME.role === 'student' || ME.role === 'teacher') && parseRoute().tab !== 'take' && !document.activeElement.matches('input,select,textarea')) rerenderBehind(); }, 60000);
+})();
+
+</script>
 </body>
 </html>
