@@ -5,8 +5,8 @@ css=css.replace('/*DARK*/',dark)
 js=r('core.js')+'\n'+r('app1.js')+'\n'+r('app2.js')
 js=js.replace('</script','<\\/script')
 html=r('shell.html').replace('/*CSS*/',css).replace('/*JS*/',js)
-open('index.html','w').write(html)
+open('tracker.html','w').write(html)
 open('/tmp/present-all.js','w').write(js)
-print('index.html', len(html), 'bytes')
+print('tracker.html', len(html), 'bytes')
 
 
