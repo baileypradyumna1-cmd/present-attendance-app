@@ -22,7 +22,7 @@ A **demo clock** in the header lets you change the time of day to see the "now" 
 
 - All people, USNs and numbers are fictional. Staff and student names are made up.
 - Everything you do (attendance taken, marks, notes, imports, approvals) is stored **only in your own browser** (`localStorage`). Nothing is sent anywhere, and other people do not see your changes.
-- Students and teachers pick a demo account. Mentors, the HOD and the Principal sign in with a demo email and password (shown on the sign-in screen, e.g. `hod@present.demo` / `Hod@123`). These are checked inside the page, so they are **not secure**: real logins need a backend (see below).
+- Students pick a demo account. Teachers, mentors, the HOD and the Principal sign in with a demo email and password (shown on the sign-in screen, e.g. `hod@present.demo` / `Hod@123`, `maths.teacher@present.demo` / `Teacher@123`). These are checked inside the page, so they are **not secure**: real logins need a backend (see below).
 - Only *AI & ML semester 1* is backed by sample student records; other departments on the Principal's heatmap are illustrative numbers.
 - **Do not put real student data into the demo or into this repository.**
 

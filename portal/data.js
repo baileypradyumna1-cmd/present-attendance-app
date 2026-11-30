@@ -37,7 +37,7 @@ const DB = (function () {
 
   const TEACHER_NAMES = ['Dr. Kavitha Rao', 'Mrs. Lavanya Hegde', 'Mr. Vivek Shenoy', 'Mr. Prakash Gowda', 'Dr. Srinivas Bhat', 'Mrs. Rekha Menon', 'Mrs. Sunitha Pai', 'Mr. Arvind Kamath'];
   const STAFF = [];
-  SUBJECTS.forEach(function (s, i) { STAFF.push({ id: 'T' + (101 + i), name: TEACHER_NAMES[i], role: 'teacher', subjects: [s.id] }); });
+  SUBJECTS.forEach(function (s, i) { STAFF.push({ id: 'T' + (101 + i), name: TEACHER_NAMES[i], role: 'teacher', subjects: [s.id], email: s.id + '.teacher@present.demo', password: 'Teacher@123' }); });
   /* DEMO sign-in details only. A real system checks passwords on a server and
      never ships them inside the web page, like these are. */
   const MENTORS = [
