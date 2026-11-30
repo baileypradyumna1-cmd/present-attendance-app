@@ -1,34 +1,52 @@
-# Present — Attendance & Marks Tracker
+# Present: attendance, marks and targets
 
-A browser-based attendance and marks tracker. The app stores its data in the browser's `localStorage` under the key `present.v1`.
+Present has two parts:
 
-## Run locally
+| Page | What it is |
+|---|---|
+| `index.html`: **Present portal** | The new multi-role app for Students, Teachers, Mentors, the HOD and the Principal. It currently runs as a **demo with made-up sample data**. |
+| `tracker.html`: **Personal tracker** | The original single-student tracker (hour-wise attendance, marks, CGPA targets, calendar, timetable editor, export). Unchanged, and linked from the portal. |
 
-Open `index.html` in a modern browser. No server or database is required for the built app.
+## What the portal does (demo)
 
-## Rebuild the website
+- **Student**: a live "Today" timeline with the current class highlighted, a **bunk runway** per subject (how many of the remaining classes you can miss and still finish at 85%), a calendar, published marks, and target sliders (external marks needed for a target CGPA, and a "what if" projection).
+- **Teacher**: today's classes; **tap-the-seat** attendance (everyone starts unmarked → *Mark all present* → tap absentees → publish); marks entry per section.
+- **Mentor**: mentees sorted worst-first with weekly trend sparklines, per-subject detail and private notes.
+- **HOD**: section × subject **heatmap** (tap a square to see students below 85% and download the list), student roster, **Excel/CSV import** (sensitive columns such as Aadhaar, address and parent details are dropped automatically), and the timetable flow: edit or upload CSV → preview changes → send to the Principal.
+- **Principal**: department × semester heatmap, approvals inbox for timetables, activity log.
+- **Credits**: an animated closing screen (footer → *Credits*).
 
-The source files are in `src/`. To regenerate the standalone `index.html` after editing the source:
+A **demo clock** in the header lets you change the time of day to see the "now" highlights move. *Reset demo data* in the footer clears everything you did.
 
-```bash
-python build.py
+### Important: it is a demo
+
+- All people, USNs and numbers are fictional. Staff and student names are made up.
+- Everything you do (attendance taken, marks, notes, imports, approvals) is stored **only in your own browser** (`localStorage`). Nothing is sent anywhere, and other people do not see your changes.
+- The sign-in screen just picks a demo account. Real logins need a backend (see below).
+- Only *AI & ML semester 1* is backed by sample student records; other departments on the Principal's heatmap are illustrative numbers.
+- **Do not put real student data into the demo or into this repository.**
+
+## Change the credits
+
+Open `portal/app.js` and edit the `CREDITS` block at the top (your name, the line above it, extra sections and the closing line).
+
+## Files
+
+```
+index.html          portal page (loads the files below)
+portal/portal.css   portal design (light + dark)
+portal/data.js      sample data + data layer (the part to swap for a real database later)
+portal/app.js       portal screens
+src/core.js         shared calendar, timetable and attendance/marks maths (used by both apps)
+src/*.js, src/*.css source of the personal tracker; `python build.py` rebuilds tracker.html
+test/core.test.js   maths tests:   node test/core.test.js
+test/portal.e2e.js  browser test:  python3 -m http.server 8765, then node test/portal.e2e.js
 ```
 
-## Run core tests
+## Going live later (not done yet)
 
-With Node.js installed:
-
-```bash
-node test/core.test.js
-```
+The screens talk only to the `DB` object in `portal/data.js`. To run Present for real, those functions get replaced by calls to a hosted database with logins and per-role access rules (for example Supabase with Row Level Security). Before real students use it: get college approval, move the site to a host whose terms allow logins (GitHub Pages says it should not be used for sensitive transactions like passwords), and never commit secret keys or student files to GitHub.
 
 ## Publish with GitHub Pages
 
-1. Create a GitHub repository.
-2. Upload the contents of this folder (including `index.html`, `src/`, `build.py`, and `test/`).
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Choose branch **main** and folder **/(root)**, then save.
-6. GitHub will provide the published website URL after deployment finishes.
-
-The app is static and does not require a backend. User data is stored in the browser used to access the site; it is not automatically synced between devices.
+Settings → Pages → *Deploy from a branch* → branch **main**, folder **/(root)**. Both `index.html` and `tracker.html` are static and need no server.
