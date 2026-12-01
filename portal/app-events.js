@@ -135,6 +135,23 @@ document.addEventListener('click', function (e) {
     }
     case 'mfilter': UI.mFilter = el.dataset.v; render(); break;
     case 'stu-sheet': openSheet(studentSheet(el.dataset.usn)); break;
+    /* mentor */
+    case 'switch-role': closeSheet(); ME.role = el.dataset.role; lsSet(LS_SESSION, JSON.stringify(ME)); UI.mFilter = 'risk'; go('#/' + ME.role); window.scrollTo(0, 0); toast(ME.role === 'mentor' ? 'Mentor view' : 'Teacher view'); break;
+    case 'mnote-add': { const t = $('#mnote-txt').value.trim(); if (!t) { toast('Write the note first'); break; } DB.addMNote(el.dataset.usn, t, ME.id); toast('Note saved'); rerenderKeepFocus('#mnote-txt'); break; }
+    case 'flag-send': {
+      const t = $('#flag-txt').value.trim(); if (!t) { toast('Say what the flag is about'); $('#flag-txt').focus(); break; }
+      const lvl = ($('input[name=flag-level]:checked') || {}).value || 'concern', st = DB.student(el.dataset.usn);
+      DB.addFlag({ usn: st.usn, cat: $('#flag-cat').value, level: lvl, text: t }, ME.id);
+      const ct = DB.classTeacherOf(st.section), hod = DB.hodOf(st.dept);
+      toast('Flag sent to ' + [ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and ')); render(); break;
+    }
+    case 'flag-upd': {
+      const inp = $('#fr-' + el.dataset.id), t = inp ? inp.value.trim() : '', status = el.dataset.status;
+      if (!status && !t) { toast('Write a reply first'); if (inp) inp.focus(); break; }
+      DB.updateFlag(el.dataset.id, status, t, ME.id);
+      toast(status === 'resolved' ? 'Flag resolved. The mentor can see it.' : status === 'ack' ? 'Acknowledged. The mentor can see it.' : status === 'open' ? 'Flag reopened' : 'Reply sent');
+      closeSheet(); render(); break;
+    }
     /* HOD */
     case 'heat': openSheet(heatSheet(el.dataset.sec, el.dataset.sid || null)); break;
     case 'dl-def': { const D = UI.defaulters; download('below-' + MINP + '-' + D.title.replace(/\W+/g, '-').toLowerCase() + '.csv', csv([['USN', 'Name', 'Attendance %', 'Attend next to recover']].concat(D.list.map(function (x) { return [x.st.usn, x.st.name, x.pct.toFixed(1), x.need]; })))); break; }
@@ -166,8 +183,9 @@ document.addEventListener('submit', function (e) {
   if (kind === 'staff') {
     const acct = DB.staffLogin(f.email.value, f.password.value);
     if (!f.email.value.trim() || !f.password.value) { $('#lg-err').textContent = 'Enter your email and password.'; return; }
-    if (!acct || acct.role !== L.role) { $('#lg-err').textContent = acct ? 'That is a ' + ROLES[acct.role].name + ' account. Pick ' + ROLES[acct.role].name + ' above.' : 'That email and password don\'t match.'; f.password.value = ''; f.password.focus(); return; }
-    toast('Signed in as ' + acct.name); signIn({ role: acct.role, id: acct.id });
+    const fits = acct && (L.role === 'mentor' ? !!acct.mentorOf : acct.role === L.role);
+    if (!fits) { $('#lg-err').textContent = acct ? (L.role === 'mentor' ? 'This account has no mentor group.' : 'That is a ' + ROLES[acct.role].name + ' account. Pick ' + ROLES[acct.role].name + ' above.') : 'That email and password don\'t match.'; f.password.value = ''; f.password.focus(); return; }
+    toast('Signed in as ' + acct.name + (L.role === 'mentor' ? ' (mentor)' : '')); signIn({ role: L.role === 'mentor' ? 'mentor' : acct.role, id: acct.id });
   } else if (kind === 'usn') {
     const v = f.usn.value.trim().toUpperCase(); L.typed = v;
     if (!v) return loginErr('Enter a USN.');
