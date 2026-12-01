@@ -1,21 +1,27 @@
 'use strict';
 /* =====================================================================
-   Present portal: demo data + data layer.
-   Everything here is made-up sample data, generated the same way every
-   time from a fixed seed. Changes made in the demo (attendance taken,
-   marks entered, timetables approved, students imported) are kept in
-   this browser's localStorage only.
+   Present demo: sample college + data layer.
 
-   Later, the functions in the returned `DB` object are the ones that get
-   swapped for real database calls (for example Supabase). The screens
-   only talk to DB, so they do not need to change.
-   Depends on src/core.js (calendar, timetable, attendance maths).
+   Everything here is made-up sample data for "Demo Institute of
+   Technology", generated the same way every time from fixed seeds.
+   Changes made during a demo (attendance, uploads, announcements, PINs,
+   break times...) are kept in this browser's localStorage only, so every
+   role open in this browser sees them at once.
+
+   The screens only talk to the `DB` object returned here. Going live
+   means replacing these functions with calls to a real database
+   (for example Supabase); the screens do not need to change.
+
+   Uses from src/core.js: getBase, TYPES, addDays, wd, keyOf, dateOf,
+   RANGE_START, RANGE_END, canSkip, needToReach.
    ===================================================================== */
 const DB = (function () {
-  const LS = 'present.portal.v1';
-  const THRESHOLD = 85;
+  const LS = 'present.demo.v2';
+  const MIN = 75; // minimum attendance % (placeholder until the college confirms)
+  const COLLEGE = { name: 'Demo Institute of Technology', short: 'DIT', code: '4DT' };
+  const DEMO_PIN = '1234';
 
-  /* ---------- deterministic randomness ---------- */
+  /* ---------- deterministic randomness + small helpers ---------- */
   function hash(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -23,203 +29,319 @@ const DB = (function () {
     return (h >>> 0) / 4294967296;
   }
   function pick(arr, key) { return arr[Math.floor(hash(key) * arr.length)]; }
+  function p2(n) { return n < 10 ? '0' + n : '' + n; }
+  function hhmm(m) { return p2(Math.floor(m / 60)) + ':' + p2(m % 60); }
+  function toMin(s) { const p = String(s).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function stamp(d, m) { return d + 'T' + hhmm(m); }
+  function stDate(s) { return s.slice(0, 10); }
+  function stMin(s) { return toMin(s.slice(11, 16)); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-  /* ---------- people (all fictional) ---------- */
-  const FIRST = ['Aarav', 'Ananya', 'Rohan', 'Diya', 'Karthik', 'Meera', 'Vihaan', 'Ishita', 'Aditya', 'Sneha', 'Nikhil', 'Pooja', 'Arjun', 'Kavya', 'Rahul', 'Tanvi', 'Siddharth', 'Neha', 'Varun', 'Riya', 'Pranav', 'Shreya', 'Manoj', 'Divya', 'Harsha', 'Lakshmi', 'Yash', 'Anika', 'Tejas', 'Bhavana', 'Suraj', 'Nandini', 'Akash', 'Prerana', 'Kiran', 'Sahana', 'Gautam', 'Aishwarya', 'Rakesh', 'Deepika', 'Mohit', 'Sanjana', 'Abhay', 'Chaitra', 'Dhruv', 'Spoorthi', 'Naveen', 'Keerthi'];
-  const LAST = ['Rao', 'Sharma', 'Hegde', 'Iyer', 'Patil', 'Reddy', 'Nair', 'Kulkarni', 'Shetty', 'Gowda', 'Joshi', 'Menon', 'Bhat', 'Desai', 'Kamath', 'Pai', 'Naik', 'Murthy', 'Prasad', 'Shenoy', 'Acharya', 'Kumar', 'Verma', 'Gupta'];
+  /* ---------- clock (the demo clock can move the time of day) ---------- */
+  let clockMin = null;
+  function today() { const t = keyOf(new Date()); return t >= RANGE_START && t <= RANGE_END ? t : '2026-12-01'; }
+  function nowMin() { if (clockMin !== null) return clockMin; const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function now() { return stamp(today(), nowMin()); }
+  function setClock(m) { clockMin = m; bust(); }
+  const HIST_START = (function () { const s = addDays(today(), -56); return s > RANGE_START ? s : RANGE_START; })(); // 8 weeks of history
+  const INBOX_START = addDays(today(), -14);
 
-  const DEPT = { id: 'AIML', name: 'Artificial Intelligence & Machine Learning', sem: 1 };
-  const SECTIONS = ['A', 'B', 'C'];
-  const PER_SECTION = 48;
-
-  const SUBJECTS = DEFAULT_SUBJECTS.map(function (s) { return { id: s.id, short: s.short, code: s.code, name: s.name, credits: s.credits, color: s.color }; });
-  const SUBJ = {}; SUBJECTS.forEach(function (s) { SUBJ[s.id] = s; });
-
-  const TEACHER_NAMES = ['Dr. Kavitha Rao', 'Mrs. Lavanya Hegde', 'Mr. Vivek Shenoy', 'Mr. Prakash Gowda', 'Dr. Srinivas Bhat', 'Mrs. Rekha Menon', 'Mrs. Sunitha Pai', 'Mr. Arvind Kamath'];
-  const STAFF = [];
-  SUBJECTS.forEach(function (s, i) { STAFF.push({ id: 'T' + (101 + i), name: TEACHER_NAMES[i], role: 'teacher', subjects: [s.id], email: s.id + '.teacher@present.demo', password: 'Teacher@123' }); });
-  /* DEMO sign-in details only. A real system checks passwords on a server and
-     never ships them inside the web page, like these are. */
-  const MENTORS = [
-    { id: 'M201', name: 'Mrs. Lavanya Hegde', role: 'mentor', section: 'A', from: 0, to: 16, email: 'mentor1@present.demo', password: 'Mentor@123' },
-    { id: 'M202', name: 'Mr. Vivek Shenoy', role: 'mentor', section: 'A', from: 16, to: 32, email: 'mentor2@present.demo', password: 'Mentor@123' },
-    { id: 'M203', name: 'Dr. Srinivas Bhat', role: 'mentor', section: 'B', from: 0, to: 16, email: 'mentor3@present.demo', password: 'Mentor@123' }
+  /* ---------- the day: periods and breaks ---------- */
+  const PERIODS = [
+    { id: 'p1', label: '1', start: 510, end: 560 },
+    { id: 'p2', label: '2', start: 560, end: 610, brk: 'Break 10:10 – 10:25' },
+    { id: 'p3', label: '3', start: 625, end: 680 },
+    { id: 'p4', label: '4', start: 680, end: 735, brk: 'Lunch 12:15 – 1:15' },
+    { id: 'p5', label: '5', start: 795, end: 845 },
+    { id: 'p6', label: '6', start: 845, end: 900 },
+    { id: 'p7', label: '7', start: 900, end: 955 }
   ];
-  MENTORS.forEach(function (m) { STAFF.push(m); });
-  STAFF.push({ id: 'H301', name: 'Dr. Meenakshi Iyer', role: 'hod', dept: 'AIML', email: 'hod@present.demo', password: 'Hod@123' });
-  STAFF.push({ id: 'P401', name: 'Dr. Ramesh Kulkarni', role: 'principal', email: 'principal@present.demo', password: 'Principal@123' });
-  function login(email, password) {
-    email = String(email || '').trim().toLowerCase();
-    for (let i = 0; i < STAFF.length; i++) if (STAFF[i].email && STAFF[i].email === email && STAFF[i].password === password) return STAFF[i];
-    return null;
-  }
+  const PER = {}; PERIODS.forEach(function (p) { PER[p.id] = p; });
+  const DAY_LEN = { 0: 7, 1: 7, 2: 7, 3: 7, 4: 6, 5: 4 }; // Friday ends at 3:00, Saturday at 12:15
+  const DEFAULT_BATCHES = { 0: [625, 795, 960], 1: [625, 795, 960], 2: [625, 795, 960], 3: [625, 795, 960], 4: [625, 795, 900], 5: [625, 795] };
 
-  function makeStudents() {
-    const out = [];
-    SECTIONS.forEach(function (sec, si) {
-      for (let i = 0; i < PER_SECTION; i++) {
-        const n = si * PER_SECTION + i + 1;
-        const usn = '4PR26AI' + ('00' + n).slice(-3);
-        const r = hash(usn + 'risk');
-        // most students attend well; about 1 in 6 is struggling
-        const base = r < 0.16 ? 0.66 + hash(usn + 'b') * 0.15 : 0.89 + hash(usn + 'b') * 0.1;
-        out.push({
-          usn: usn, roll: i + 1, section: sec, batch: i < PER_SECTION / 2 ? 'K1' : 'K2',
-          name: pick(FIRST, usn + 'f') + ' ' + pick(LAST, usn + 'l'),
-          base: base, skill: 0.55 + hash(usn + 'skill') * 0.42
-        });
-      }
+  /* ---------- the college ---------- */
+  const DEPTS = [
+    { id: 'CSE', name: 'Computer Science & Engineering', short: 'CSE', usn: 'CS' },
+    { id: 'ECE', name: 'Electronics & Communication', short: 'ECE', usn: 'EC' }
+  ];
+  const SEMS = [3, 5];
+  const SUBJ_DEF = {
+    'CSE-3': [['MATHS', 'Engineering Mathematics III', 3], ['DS', 'Data Structures', 4], ['DLD', 'Digital Logic Design', 3], ['OOP', 'Object-Oriented Programming', 3], ['COA', 'Computer Organisation & Architecture', 3], ['DSL', 'Data Structures Lab', 1, 'lab']],
+    'CSE-5': [['DBMS', 'Database Management Systems', 4], ['CN', 'Computer Networks', 4], ['OS', 'Operating Systems', 4], ['SE', 'Software Engineering', 3], ['AI', 'Artificial Intelligence', 3], ['DBL', 'DBMS Lab', 1, 'lab']],
+    'ECE-3': [['MATHS', 'Engineering Mathematics III', 3], ['NA', 'Network Analysis', 4], ['ADE', 'Analog & Digital Electronics', 4], ['SS', 'Signals & Systems', 3], ['EMI', 'Electronic Measurements', 3], ['ADL', 'Electronics Lab', 1, 'lab']],
+    'ECE-5': [['DSP', 'Digital Signal Processing', 4], ['COM', 'Communication Systems', 4], ['MC', 'Microcontrollers', 4], ['VLSI', 'VLSI Design', 3], ['CS', 'Control Systems', 3], ['MCL', 'Microcontroller Lab', 1, 'lab']]
+  };
+  const SUBJECTS = [], SUBJ = {};
+  let colorN = {};
+  DEPTS.forEach(function (d) {
+    SEMS.forEach(function (sem) {
+      const k = d.id + '-' + sem; colorN[k] = 0;
+      SUBJ_DEF[k].forEach(function (r) {
+        const s = { id: (d.id + sem + r[0]).toLowerCase(), short: r[0], name: r[1], credits: r[2], lab: r[3] === 'lab', dept: d.id, sem: sem, color: colorN[k]++, code: '2' + (sem === 3 ? 4 : 3) + d.usn + r[0].slice(0, 3) + sem + colorN[k] };
+        SUBJECTS.push(s); SUBJ[s.id] = s;
+      });
+    });
+  });
+  const SECTIONS = [];
+  DEPTS.forEach(function (d) { SEMS.forEach(function (sem) { ['A', 'B'].forEach(function (x) { SECTIONS.push({ id: d.id + '-' + sem + x, dept: d.id, sem: sem, letter: x, label: d.short + ' ' + sem + x }); }); }); });
+  const SEC = {}; SECTIONS.forEach(function (s) { SEC[s.id] = s; });
+  function sectionSubjects(secId) { const s = SEC[secId]; return s ? SUBJECTS.filter(function (x) { return x.dept === s.dept && x.sem === s.sem; }) : []; }
+
+  /* ---------- staff (all fictional). DEMO sign-in details only: a real system
+     checks passwords on a server and never ships them inside the page. ---------- */
+  const STAFF = [
+    { id: 'P001', role: 'principal', name: 'Dr. Ramesh Kulkarni', email: 'principal@dit.demo', password: 'Principal@123' },
+    { id: 'A001', role: 'admin', name: 'Mr. Ganesh Naik', title: 'College office admin', email: 'admin@dit.demo', password: 'Admin@123' },
+    { id: 'H001', role: 'hod', dept: 'CSE', name: 'Dr. Anitha Rao', email: 'hod.cse@dit.demo', password: 'Hod@123' },
+    { id: 'H002', role: 'hod', dept: 'ECE', name: 'Dr. Suresh Hegde', email: 'hod.ece@dit.demo', password: 'Hod@123' },
+    { id: 'T001', role: 'teacher', dept: 'CSE', name: 'Mrs. Kavya Shetty', classOf: 'CSE-3A', email: 'kavya.shetty@dit.demo', password: 'Teacher@123' },
+    { id: 'T002', role: 'teacher', dept: 'CSE', name: 'Mr. Rohit Pai', classOf: 'CSE-3B', email: 'rohit.pai@dit.demo', password: 'Teacher@123' },
+    { id: 'T003', role: 'teacher', dept: 'CSE', name: 'Dr. Neha Kulkarni', classOf: 'CSE-5A', email: 'neha.kulkarni@dit.demo', password: 'Teacher@123' },
+    { id: 'T004', role: 'teacher', dept: 'CSE', name: 'Mr. Arjun Bhat', classOf: 'CSE-5B', email: 'arjun.bhat@dit.demo', password: 'Teacher@123' },
+    { id: 'T005', role: 'teacher', dept: 'ECE', name: 'Mrs. Deepa Menon', classOf: 'ECE-3A', email: 'deepa.menon@dit.demo', password: 'Teacher@123' },
+    { id: 'T006', role: 'teacher', dept: 'ECE', name: 'Mr. Vinay Gowda', classOf: 'ECE-3B', email: 'vinay.gowda@dit.demo', password: 'Teacher@123' },
+    { id: 'T007', role: 'teacher', dept: 'ECE', name: 'Dr. Shruti Joshi', classOf: 'ECE-5A', email: 'shruti.joshi@dit.demo', password: 'Teacher@123' },
+    { id: 'T008', role: 'teacher', dept: 'ECE', name: 'Mr. Kiran Acharya', classOf: 'ECE-5B', email: 'kiran.acharya@dit.demo', password: 'Teacher@123' }
+  ];
+  const STF = {}; STAFF.forEach(function (s) { STF[s.id] = s; });
+  /* who teaches each subject by default (both sections) */
+  const DEFAULT_TEACHER = {};
+  DEPTS.forEach(function (d) {
+    const people = STAFF.filter(function (s) { return s.dept === d.id && (s.role === 'teacher' || s.role === 'hod'); });
+    SUBJECTS.filter(function (s) { return s.dept === d.id; }).forEach(function (s, i) { DEFAULT_TEACHER[s.id] = people[i % people.length].id; });
+  });
+
+  /* ---------- timetables: one per section, built so no teacher is in two rooms at once ---------- */
+  function buildTimetables() {
+    const out = {}, busy = {};
+    SECTIONS.forEach(function (sec) {
+      const grid = {}; for (let d = 0; d < 5; d++) grid[d] = {};
+      const subs = sectionSubjects(sec.id);
+      const units = [];
+      subs.forEach(function (s) { if (s.lab) { units.push({ s: s, lab: true }); units.push({ s: s, lab: true }); } });
+      subs.forEach(function (s) { if (!s.lab) for (let i = 0; i <= s.credits; i++) units.push({ s: s, i: i }); });
+      units.forEach(function (u, ui) {
+        const tid = DEFAULT_TEACHER[u.s.id];
+        const cands = [];
+        for (let d = 0; d < 5; d++) {
+          if (u.lab) [['p3', 'p4'], ['p5', 'p6'], ['p1', 'p2']].forEach(function (pair) { cands.push({ d: d, ps: pair }); });
+          else for (let i = 0; i < DAY_LEN[d]; i++) cands.push({ d: d, ps: [PERIODS[i].id] });
+        }
+        cands.sort(function (a, b) { return hash(sec.id + u.s.id + ui + a.d + a.ps[0]) - hash(sec.id + u.s.id + ui + b.d + b.ps[0]); });
+        const ok = function (c, strict) {
+          if (c.ps.some(function (p) { return grid[c.d][p] || busy[tid + c.d + p] || PERIODS.findIndex(function (x) { return x.id === p; }) >= DAY_LEN[c.d]; })) return false;
+          if (strict) for (const p in grid[c.d]) if (grid[c.d][p] === u.s.id) return false;
+          return true;
+        };
+        const c = cands.filter(function (c) { return ok(c, true); })[0] || cands.filter(function (c) { return ok(c, false); })[0];
+        if (!c) return;
+        c.ps.forEach(function (p) { grid[c.d][p] = u.s.id; busy[tid + c.d + p] = 1; });
+      });
+      // a library hour on two days, so free periods have a purpose
+      [1, 3].forEach(function (d) { const free = PERIODS.slice(0, DAY_LEN[d]).filter(function (p) { return !grid[d][p.id]; }).pop(); if (free) grid[d][free.id] = 'LIB'; });
+      out[sec.id] = grid;
     });
     return out;
   }
-  const GEN_STUDENTS = makeStudents();
+  const BASE_TT = buildTimetables();
 
-  /* ---------- local store (stands in for the database) ---------- */
-  function blank() { return { v: 1, sessions: {}, marks: {}, notes: {}, timetables: [], imported: [], audit: [] }; }
+  /* ---------- students (all fictional) ---------- */
+  const FIRST = ['Aarav', 'Ananya', 'Rohan', 'Diya', 'Karthik', 'Meera', 'Vihaan', 'Ishita', 'Aditya', 'Sneha', 'Nikhil', 'Pooja', 'Arjun', 'Kavya', 'Rahul', 'Tanvi', 'Siddharth', 'Neha', 'Varun', 'Riya', 'Pranav', 'Shreya', 'Manoj', 'Divya', 'Harsha', 'Lakshmi', 'Yash', 'Anika', 'Tejas', 'Bhavana', 'Suraj', 'Nandini', 'Akash', 'Prerana', 'Kiran', 'Sahana', 'Gautam', 'Aishwarya', 'Rakesh', 'Deepika', 'Mohit', 'Sanjana', 'Abhay', 'Chaitra', 'Dhruv', 'Spoorthi', 'Naveen', 'Keerthi', 'Ritika', 'Samarth', 'Vaishnavi', 'Pavan'];
+  const LAST = ['Rao', 'Sharma', 'Hegde', 'Iyer', 'Patil', 'Reddy', 'Nair', 'Kulkarni', 'Shetty', 'Gowda', 'Joshi', 'Menon', 'Bhat', 'Desai', 'Kamath', 'Pai', 'Naik', 'Murthy', 'Prasad', 'Shenoy', 'Acharya', 'Kumar', 'Verma', 'Gupta'];
+  const PER_SECTION = 30;
+  const GEN = [];
+  SECTIONS.forEach(function (sec) {
+    const dept = DEPTS.filter(function (d) { return d.id === sec.dept; })[0];
+    const yr = sec.sem === 3 ? 25 : 24, off = sec.letter === 'A' ? 0 : PER_SECTION;
+    for (let i = 0; i < PER_SECTION; i++) {
+      const usn = COLLEGE.code + yr + dept.usn + ('00' + (off + i + 1)).slice(-3);
+      const r = hash(usn + 'risk');
+      // most students attend well; about 1 in 5 hovers near or below the 75% line
+      const base = r < 0.2 ? 0.66 + hash(usn + 'b') * 0.14 : 0.82 + hash(usn + 'b') * 0.16;
+      GEN.push({ usn: usn, roll: i + 1, section: sec.id, dept: sec.dept, sem: sec.sem, name: pick(FIRST, usn + 'f') + ' ' + pick(LAST, usn + 'l'), base: base, skill: 0.5 + hash(usn + 'skill') * 0.47 });
+    }
+  });
+
+  /* ---------- the store (stands in for the database) ---------- */
+  function blank() {
+    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {} };
+  }
   let store = blank();
-  try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); if (raw && raw.v === 1) store = Object.assign(blank(), raw); } catch (e) { /* private mode */ }
-  function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* ignore */ } bust(); }
-  function log(who, what) { store.audit.unshift({ at: new Date().toISOString(), who: who, what: what }); store.audit = store.audit.slice(0, 200); }
+  let C = {};
+  function load() {
+    try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); store = raw && raw.v === 2 ? Object.assign(blank(), raw) : blank(); } catch (e) { store = blank(); }
+    bust();
+  }
+  load();
+  function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } bust(); }
+  function log(who, what) { store.audit.unshift({ at: now(), real: new Date().toISOString(), who: who, what: what }); store.audit = store.audit.slice(0, 300); }
+
+  /* ---------- caches ---------- */
+  function bust() { C = {}; }
+  function cached(k, fn) { if (!(k in C)) C[k] = fn(); return C[k]; }
 
   function students() {
-    if (!store.imported.length) return GEN_STUDENTS;
-    const have = {}; GEN_STUDENTS.forEach(function (s) { have[s.usn] = 1; });
-    return GEN_STUDENTS.concat(store.imported.filter(function (s) { return !have[s.usn]; }));
+    return cached('students', function () {
+      if (!store.imported.length) return GEN;
+      const have = {}; GEN.forEach(function (s) { have[s.usn] = 1; });
+      return GEN.concat(store.imported.filter(function (s) { return !have[s.usn]; }));
+    });
   }
-  function student(usn) { const all = students(); for (let i = 0; i < all.length; i++) if (all[i].usn === usn) return all[i]; return null; }
-  function sectionStudents(sec) { return students().filter(function (s) { return s.section === sec; }); }
+  function student(usn) { usn = String(usn || '').trim().toUpperCase(); return cached('st' + usn, function () { return students().filter(function (s) { return s.usn === usn; })[0] || null; }); }
+  function sectionStudents(sec) { return cached('ss' + sec, function () { return students().filter(function (s) { return s.section === sec; }); }); }
+  function staff(id) { return STF[id] || null; }
 
-  /* ---------- clock ---------- */
-  let clockMin = null; // demo override for time of day
-  function realToday() { return keyOf(new Date()); }
-  function today() { const t = realToday(); return t >= RANGE_START && t <= RANGE_END ? t : '2026-11-30'; }
-  function nowMin() { if (clockMin !== null) return clockMin; const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
-  function setClock(m) { clockMin = m; }
-
-  /* ---------- timetable ---------- */
-  function parseT(s) { const p = s.trim().split(':'); let h = +p[0]; if (h < 8) h += 12; return h * 60 + (+p[1]); }
-  const PERIODS = DEFAULT_PERIODS.map(function (p) { const t = p.time.split('-'); return { id: p.id, label: p.label, time: p.time, brk: p.brk, start: parseT(t[0]), end: parseT(t[1]) }; });
-  const ROT = { A: 0, B: 2, C: 4 }; // each section's periods are rotated so teachers are not in three rooms at once
-  function baseTT(sec) {
-    const out = {};
-    for (let d = 0; d < 5; d++) {
-      out[d] = {};
-      for (let i = 0; i < 6; i++) out[d][PERIODS[(i + (ROT[sec] || 0)) % 6].id] = DEFAULT_TT[d][PERIODS[i].id];
-      out[d].p7 = DEFAULT_TT[d].p7;
-    }
-    return out;
+  /* ---------- calendar ---------- */
+  function dayInfo(date) {
+    const o = store.calendar[date];
+    const b = getBase(date);
+    if (o) return { type: o.type, label: o.label || TYPES[o.type].label, kind: TYPES[o.type].kind, tt: o.type === 'regular' ? b.tt : null, custom: true };
+    return { type: b.type, label: b.label || TYPES[b.type].label, kind: TYPES[b.type].kind, tt: b.tt };
   }
+  function isClassDay(date) { const i = dayInfo(date); return i.kind === 'class' && i.tt !== null && i.tt !== undefined && i.tt < 5; }
+  function nextClassDay(date) { let d = addDays(date, 1), n = 0; while (!isClassDay(d) && n++ < 40) d = addDays(d, 1); return d; }
+
   function ttFor(sec, date) {
-    let tt = baseTT(sec);
+    let tt = BASE_TT[sec] || {};
     store.timetables.forEach(function (t) { if (t.section === sec && t.status === 'approved' && t.from <= date) tt = t.grid; });
     return tt;
   }
-  function dayInfo(date) {
-    const b = getBase(date);
-    return { type: b.type, label: b.label || TYPES[b.type].label, kind: TYPES[b.type].kind, tt: b.tt };
-  }
-  /* classes on a date for a section: [{pid, period, subjects: {K1: id, K2: id} or {all: id}}] */
-  const _dayCache = {};
+  /* classes for a section on a date: [{pid, period, subj}] (free periods have subj null) */
   function classesOn(sec, date) {
-    const ck = sec + date + store.timetables.length;
-    if (_dayCache[ck]) return _dayCache[ck];
-    const info = dayInfo(date), out = [];
-    if (info.kind === 'class' && info.tt !== null && info.tt !== undefined && info.tt < 5) {
+    return cached('cl' + sec + date, function () {
+      const info = dayInfo(date), out = [];
+      if (!isClassDay(date)) return out;
       const row = ttFor(sec, date)[info.tt] || {};
-      PERIODS.forEach(function (p) {
-        const sl = row[p.id];
-        if (!sl) return;
-        if (sl.k === 's' && SUBJ[sl.s]) out.push({ pid: p.id, period: p, split: false, subj: sl.s });
-        else if (sl.k === 'b') out.push({ pid: p.id, period: p, split: true, map: sl.m });
-        else if (sl.k === 'n') out.push({ pid: p.id, period: p, free: sl.l });
-      });
-    }
-    return (_dayCache[ck] = out);
+      const len = DAY_LEN[info.tt];
+      PERIODS.slice(0, len).forEach(function (p) { const v = row[p.id]; out.push({ pid: p.id, period: p, subj: v && SUBJ[v] ? v : null, free: v && !SUBJ[v] ? v : null }); });
+      while (out.length && !out[out.length - 1].subj) out.pop(); // the day ends after the last class
+      return out;
+    });
   }
-  function subjectFor(c, st) { return c.free ? null : (c.split ? c.map[st.batch] : c.subj); }
+
+  /* ---------- notification batches (absences only) ---------- */
+  function batchesFor(date) { if (!isClassDay(date)) return []; return (store.batches[wd(date)] || []).slice().sort(function (a, b) { return a - b; }); }
+  function lastBatch(date) { const b = batchesFor(date); return b.length ? b[b.length - 1] : null; }
+  /* the batch that carries something marked at stamp s */
+  function deliveryFor(s) {
+    const d = stDate(s), m = stMin(s);
+    const b = batchesFor(d).filter(function (x) { return x >= m; })[0];
+    if (b !== undefined) return { at: stamp(d, b), late: false };
+    const nd = nextClassDay(d), nb = batchesFor(nd)[0];
+    return { at: stamp(nd, nb === undefined ? 625 : nb), late: true };
+  }
+  function nextBatchAfter(s) { return deliveryFor(s).at; }
 
   /* ---------- attendance ---------- */
-  function sessKey(sec, date, pid, subj) { return sec + '|' + date + '|' + pid + '|' + subj; }
-  /* true/false = present/absent, null = not marked yet */
-  function presentAt(st, date, c, subj) {
-    const s = store.sessions[sessKey(st.section, date, c.pid, subj)];
-    if (s) return s.absent.indexOf(st.usn) < 0;
-    if (date >= today()) return null;
-    if (st.imported) return null;
-    // generated history: a student's own habit, a little worse on Mondays and in the afternoon
+  function sessKey(sec, date, pid) { return sec + '|' + date + '|' + pid; }
+  function genMarkedAt(date, c) { return stamp(date, c.period.end + 5); }
+  /* the versions of a session: generated history has one, the teacher's saves add more */
+  function sessionVersions(sec, date, c) {
+    const k = sessKey(sec, date, c.pid), s = store.sessions[k];
+    if (s) return s.versions;
+    const at = genMarkedAt(date, c);
+    if (date > today() || date < HIST_START || at > now()) return [];
+    return cached('gv' + k, function () {
+      const absent = sectionStudents(sec).filter(function (st) { return !st.imported && !genPresent(st, date, c); }).map(function (st) { return st.usn; });
+      return [{ absent: absent, at: at, gen: true }];
+    });
+  }
+  function genPresent(st, date, c) {
     let p = st.base;
     if (wd(date) === 0) p -= 0.03;
-    if (c.period.start >= 13 * 60) p -= 0.02;
-    if (hash(st.usn + date + 'off') < 0.03) p -= 0.5; // the odd day off
+    if (c.period.start >= 795) p -= 0.03;
+    if (hash(st.usn + date + 'off') < 0.04) p -= 0.6; // the odd day off
     return hash(st.usn + '|' + date + '|' + c.pid) < p;
   }
-  const _tCache = {};
-  function bust() { Object.keys(_tCache).forEach(function (k) { delete _tCache[k]; }); Object.keys(_dayCache).forEach(function (k) { delete _dayCache[k]; }); }
-  /* per-subject held/attended up to and including `upto`, and remaining classes after it */
-  function tallyStudent(st, upto) {
-    upto = upto || today();
-    const ck = st.usn + upto;
-    if (_tCache[ck]) return _tCache[ck];
-    const per = {}; SUBJECTS.forEach(function (s) { per[s.id] = { held: 0, att: 0, rem: 0, pending: 0 }; });
-    const days = {}; // date -> {held, att}
-    const weeks = [];
-    for (let d = RANGE_START; d <= RANGE_END; d = addDays(d, 1)) {
-      const cls = classesOn(st.section, d);
-      if (!cls.length) continue;
-      let h = 0, a = 0;
-      cls.forEach(function (c) {
-        const sid = subjectFor(c, st); if (!sid) return;
-        if (d > upto) { per[sid].rem++; return; }
-        const pr = presentAt(st, d, c, sid);
-        if (pr === null) { per[sid].pending++; if (d === upto) per[sid].rem++; return; }
-        per[sid].held++; h++; if (pr) { per[sid].att++; a++; }
-      });
-      if (h) {
-        days[d] = { held: h, att: a };
-        const wk = Math.floor((dateOf(d) - dateOf(RANGE_START)) / 6048e5);
-        if (!weeks[wk]) weeks[wk] = { held: 0, att: 0 };
-        weeks[wk].held += h; weeks[wk].att += a;
-      }
-    }
-    let H = 0, A = 0, R = 0;
-    Object.keys(per).forEach(function (k) { H += per[k].held; A += per[k].att; R += per[k].rem; });
-    const res = { per: per, held: H, att: A, rem: R, pct: H ? A / H * 100 : null, days: days, weeks: weeks.filter(Boolean).map(function (w) { return w.att / w.held * 100; }) };
-    return (_tCache[ck] = res);
+  /* true / false = present / absent, null = not taken yet */
+  function presentAt(st, date, c) {
+    const v = sessionVersions(st.section, date, c);
+    if (!v.length) return null;
+    return v[v.length - 1].absent.indexOf(st.usn) < 0;
   }
-  /* how many of the remaining classes can be missed and still finish at the threshold */
-  function budget(att, held, rem, t) {
-    const f = (t || THRESHOLD) / 100;
-    return Math.floor(att + rem - f * (held + rem) + 1e-9);
+  function tallyStudent(st) {
+    return cached('ty' + st.usn, function () {
+      const per = {}; sectionSubjects(st.section).forEach(function (s) { per[s.id] = { held: 0, att: 0, rem: 0 }; });
+      const days = {};
+      const t = today();
+      for (let d = HIST_START; d <= RANGE_END; d = addDays(d, 1)) {
+        const cls = classesOn(st.section, d);
+        if (!cls.length) continue;
+        let h = 0, a = 0; const miss = [];
+        cls.forEach(function (c) {
+          if (!c.subj || !per[c.subj]) return;
+          if (d > t) { per[c.subj].rem++; return; }
+          const pr = presentAt(st, d, c);
+          if (pr === null) { if (d === t) per[c.subj].rem++; return; }
+          per[c.subj].held++; h++;
+          if (pr) { per[c.subj].att++; a++; } else miss.push(c);
+        });
+        if (h) days[d] = { held: h, att: a, miss: miss };
+      }
+      let H = 0, A = 0, R = 0;
+      Object.keys(per).forEach(function (k) { H += per[k].held; A += per[k].att; R += per[k].rem; });
+      return { per: per, held: H, att: A, rem: R, pct: H ? A / H * 100 : null, days: days };
+    });
+  }
+  /* how many of the remaining classes can be missed and still finish at the minimum */
+  function budget(att, held, rem) { const f = MIN / 100; return Math.floor(att + rem - f * (held + rem) + 1e-9); }
+  function weeklyPct(st) {
+    const t = tallyStudent(st), w = [];
+    Object.keys(t.days).sort().forEach(function (d) { const i = Math.floor((dateOf(d) - dateOf(HIST_START)) / 6048e5); if (!w[i]) w[i] = { h: 0, a: 0 }; w[i].h += t.days[d].held; w[i].a += t.days[d].att; });
+    return w.filter(Boolean).map(function (x) { return x.a / x.h * 100; });
   }
 
-  function sessionsForTeacher(tid, date) {
-    const t = staff(tid); if (!t) return [];
+  /* ---------- teaching lists (teachers pick them; the HOD can correct them) ---------- */
+  function defaultTeaching(tid) {
     const out = [];
-    SECTIONS.forEach(function (sec) {
+    SUBJECTS.forEach(function (s) { if (DEFAULT_TEACHER[s.id] === tid) SECTIONS.forEach(function (sec) { if (sec.dept === s.dept && sec.sem === s.sem) out.push({ subj: s.id, section: sec.id }); }); });
+    return out;
+  }
+  function teaching(tid) { const t = store.teach[tid]; return t ? t.list : defaultTeaching(tid); }
+  function teachingConfirmed(tid) { return !!(store.teach[tid] && store.teach[tid].confirmed); }
+  function setTeaching(tid, list, who) {
+    store.teach[tid] = { list: list, confirmed: true, by: who, at: now() };
+    log(who, (who === staff(tid).name ? 'Updated own' : 'Corrected ' + staff(tid).name + '\'s') + ' subject list (' + list.length + ' classes)');
+    save();
+  }
+  function teaches(tid, subj, sec) { return teaching(tid).some(function (x) { return x.subj === subj && x.section === sec; }); }
+  function teacherSections(tid) { const o = {}; teaching(tid).forEach(function (x) { o[x.section] = 1; }); return Object.keys(o).sort(); }
+  function teachersOf(subj, sec) { return STAFF.filter(function (s) { return (s.role === 'teacher' || s.role === 'hod') && teaches(s.id, subj, sec); }); }
+
+  function sessionsFor(tid, date) {
+    const out = [];
+    teacherSections(tid).forEach(function (sec) {
       classesOn(sec, date).forEach(function (c) {
-        if (c.free) return;
-        const subs = c.split ? [c.map.K1, c.map.K2] : [c.subj];
-        subs.forEach(function (sid, i) {
-          if (t.subjects.indexOf(sid) < 0) return;
-          const batch = c.split ? (i === 0 ? 'K1' : 'K2') : null;
-          const k = sessKey(sec, date, c.pid, sid);
-          out.push({ key: k, section: sec, date: date, pid: c.pid, period: c.period, subj: sid, batch: batch, done: !!store.sessions[k] || date < today() });
-        });
+        if (!c.subj || !teaches(tid, c.subj, sec)) return;
+        const k = sessKey(sec, date, c.pid);
+        out.push({ key: k, section: sec, date: date, pid: c.pid, period: c.period, subj: c.subj, c: c, taken: sessionVersions(sec, date, c).length > 0, own: !!store.sessions[k] });
       });
     });
     return out.sort(function (a, b) { return a.period.start - b.period.start; });
   }
-  function roster(sess) {
-    return sectionStudents(sess.section).filter(function (s) { return !sess.batch || s.batch === sess.batch; });
+  function findSession(key) {
+    const p = key.split('|'), c = classesOn(p[0], p[1]).filter(function (x) { return x.pid === p[2]; })[0];
+    if (!c || !c.subj) return null;
+    return { key: key, section: p[0], date: p[1], pid: p[2], period: c.period, subj: c.subj, c: c, taken: sessionVersions(p[0], p[1], c).length > 0 };
   }
-  function getSession(key) { return store.sessions[key] || null; }
+  /* corrections are allowed until that day's last batch */
+  function canCorrect(sess) {
+    if (sess.date > today()) return false;
+    if (sess.date < today()) return false;
+    const lb = lastBatch(sess.date);
+    return lb === null || nowMin() < lb;
+  }
   function saveSession(sess, absent, who) {
-    store.sessions[sess.key] = { absent: absent, by: who, at: new Date().toISOString() };
-    log(who, 'Took attendance: ' + SUBJ[sess.subj].short + ' ' + sess.section + (sess.batch ? ' (' + sess.batch + ')' : '') + ', period ' + sess.period.label + ', ' + absent.length + ' absent');
+    const k = sess.key, cur = store.sessions[k];
+    const versions = cur ? cur.versions : clone(sessionVersions(sess.section, sess.date, sess.c));
+    versions.push({ absent: absent, at: now(), by: who });
+    store.sessions[k] = { versions: versions };
+    log(who, (versions.length > 1 ? 'Corrected' : 'Took') + ' attendance: ' + SUBJ[sess.subj].short + ' ' + SEC[sess.section].label + ', period ' + sess.period.label + ', ' + absent.length + ' absent');
     save();
   }
 
-  /* ---------- marks (IA tests /25, assignment /10, project /15, external /100) ---------- */
+  /* ---------- marks (IA tests /25 averaged, assignment /10, project or lab /15, SEE /100) ---------- */
   function marksOf(st, sid) {
     const own = (store.marks[st.usn] || {})[sid];
     const g = {};
@@ -231,6 +353,7 @@ const DB = (function () {
     }
     return Object.assign(g, own || {});
   }
+  const MARK_FIELDS = { ia1: ['IA test 1', 25], ia2: ['IA test 2', 25], ia3: ['IA test 3', 25], asg: ['Assignment', 10], prj: ['Project / lab', 15] };
   function saveMarks(sid, sec, field, values, who) {
     Object.keys(values).forEach(function (usn) {
       if (!store.marks[usn]) store.marks[usn] = {};
@@ -238,28 +361,297 @@ const DB = (function () {
       const v = values[usn];
       if (v === '' || v === null) delete store.marks[usn][sid][field]; else store.marks[usn][sid][field] = v;
     });
-    log(who, 'Published ' + field.toUpperCase() + ' marks: ' + SUBJ[sid].short + ' section ' + sec);
+    store.markPubs.push({ id: 'mp' + Date.now(), subj: sid, section: sec, field: field, at: now(), by: who });
+    log(who, 'Published ' + MARK_FIELDS[field][0] + ' marks: ' + SUBJ[sid].short + ' ' + SEC[sec].label);
     save();
   }
-
-  /* ---------- mentor notes ---------- */
-  function notes(usn) { return store.notes[usn] || []; }
-  function addNote(usn, text, who) { if (!store.notes[usn]) store.notes[usn] = []; store.notes[usn].unshift({ at: new Date().toISOString(), by: who, text: text }); save(); }
-
-  /* ---------- timetables (upload -> preview -> approve) ---------- */
-  function timetables() { return store.timetables; }
-  function submitTimetable(sec, grid, from, who) {
-    store.timetables.push({ id: 'tt' + Date.now(), section: sec, grid: grid, from: from, status: 'pending', by: who, at: new Date().toISOString() });
-    log(who, 'Submitted a new timetable for section ' + sec + ' (from ' + from + ')');
-    save();
-  }
-  function decideTimetable(id, ok, who) {
-    store.timetables.forEach(function (t) { if (t.id === id) { t.status = ok ? 'approved' : 'rejected'; t.decidedBy = who; } });
-    log(who, (ok ? 'Approved' : 'Sent back') + ' a timetable');
-    save();
+  /* placeholder grading scheme until the college sends its own */
+  const GRADES = [[90, 10, 'O'], [80, 9, 'A+'], [70, 8, 'A'], [60, 7, 'B+'], [55, 6, 'B'], [50, 5, 'C'], [40, 4, 'P'], [0, 0, 'F']];
+  const SEE_PASS = 35;
+  function gradeOf(total, see) { if (see !== undefined && see < SEE_PASS) return GRADES[GRADES.length - 1]; for (let i = 0; i < GRADES.length; i++) if (total >= GRADES[i][0] - 1e-9) return GRADES[i]; return GRADES[GRADES.length - 1]; }
+  function prevSems(st) {
+    return cached('ps' + st.usn, function () {
+      const out = [];
+      for (let s = 1; s < st.sem; s++) out.push({ sem: s, credits: 20, sgpa: st.imported ? null : Math.round(Math.min(9.8, Math.max(5.2, 4.2 + st.skill * 5.6 + (hash(st.usn + 'sg' + s) - 0.5) * 1.2)) * 100) / 100 });
+      return out.filter(function (x) { return x.sgpa !== null; });
+    });
   }
 
-  /* ---------- student import (from a CSV saved out of Excel) ---------- */
+  /* ---------- subject library ---------- */
+  const SEM_START = RANGE_START;
+  function genFiles() {
+    const out = [];
+    SUBJECTS.forEach(function (s) {
+      const secs = SECTIONS.filter(function (x) { return x.dept === s.dept && x.sem === s.sem; }).map(function (x) { return x.id; });
+      const by = DEFAULT_TEACHER[s.id], j = Math.floor(hash(s.id + 'j') * 9);
+      for (let m = 1; m <= 5; m++) {
+        const nd = addDays(SEM_START, 6 + (m - 1) * 19 + j), qd = addDays(nd, 6 + Math.floor(hash(s.id + m) * 6));
+        out.push({ id: 'g-' + s.id + '-n' + m, subj: s.id, sections: secs, kind: 'notes', module: m, title: 'Module ' + m + ' notes', created: stamp(nd, 1020 + m), by: by, gen: true, size: 180 + Math.floor(hash(s.id + 'n' + m) * 900) });
+        out.push({ id: 'g-' + s.id + '-q' + m, subj: s.id, sections: secs, kind: 'qb', module: m, title: 'Module ' + m + ' question bank', created: stamp(qd, 1080 + m), by: by, gen: true, size: 60 + Math.floor(hash(s.id + 'q' + m) * 200) });
+      }
+      const a1 = addDays(SEM_START, 34 + j), a2 = addDays(today(), -2 - Math.floor(hash(s.id + 'a2') * 6));
+      out.push({ id: 'g-' + s.id + '-a1', subj: s.id, sections: secs, kind: 'assignment', title: 'Assignment 1', created: stamp(a1, 990), due: addDays(a1, 10), by: by, gen: true, size: 90 });
+      out.push({ id: 'g-' + s.id + '-a2', subj: s.id, sections: secs, kind: 'assignment', title: 'Assignment 2', created: stamp(a2, 990), due: addDays(today(), Math.floor(hash(s.id + 'due') * 3)), by: by, gen: true, size: 110 });
+      if (!s.lab) out.push({ id: 'g-' + s.id + '-p1', subj: s.id, sections: secs, kind: 'project', title: 'Mini-project brief', created: stamp(addDays(SEM_START, 28 + j), 1000), due: '2026-12-15', by: by, gen: true, size: 140 });
+    });
+    return out.filter(function (f) { return stDate(f.created) <= today(); });
+  }
+  const GEN_FILES = genFiles();
+  function allFiles() {
+    return cached('files', function () {
+      const over = {}; store.files.forEach(function (f) { over[f.id] = f; });
+      return GEN_FILES.filter(function (f) { return !over[f.id]; }).concat(store.files).filter(function (f) { return !f.deleted && f.created <= now(); });
+    });
+  }
+  function filesFor(sec, sid) { return allFiles().filter(function (f) { return f.subj === sid && f.sections.indexOf(sec) >= 0; }); }
+  function file(id) { return allFiles().filter(function (f) { return f.id === id; })[0] || GEN_FILES.filter(function (f) { return f.id === id; })[0] || store.files.filter(function (f) { return f.id === id; })[0] || null; }
+  function saveFile(rec, who) {
+    const i = store.files.findIndex(function (f) { return f.id === rec.id; });
+    const gen = GEN_FILES.filter(function (f) { return f.id === rec.id; })[0];
+    if (i >= 0) store.files[i] = rec;
+    else store.files.push(rec);
+    log(who, (rec.version > 1 || gen ? 'Replaced ' : 'Uploaded ') + SUBJ[rec.subj].short + ': ' + rec.title + ' for ' + rec.sections.map(function (s) { return SEC[s].label; }).join(', '));
+    save();
+  }
+  function markSubjectSeen(user, sid) { if (!store.fileSeen[user]) store.fileSeen[user] = {}; store.fileSeen[user][sid] = now(); save(); }
+  function subjectSeen(user, sid) { return (store.fileSeen[user] || {})[sid] || addDays(today(), -4) + 'T00:00'; }
+  function setOffline(user, fid, on) { if (!store.offline[user]) store.offline[user] = {}; if (on) store.offline[user][fid] = 1; else delete store.offline[user][fid]; save(); }
+  function isOffline(user, fid) { return !!(store.offline[user] || {})[fid]; }
+
+  /* ---------- announcements ---------- */
+  function genAnns() {
+    const d = function (n) { return addDays(today(), -n); };
+    const L = [
+      { id: 'ga1', from: 'P001', aud: { scope: 'college' }, title: 'Internal Test 3 timetable released', body: 'Internal Test 3 runs from 21 to 23 December, followed by lab tests from 24 December. The full timetable is attached. Seating plans will be put up the day before.', created: stamp(d(1), 990), pinned: true, expires: '2026-12-23', attach: ['IT3-timetable.pdf'] },
+      { id: 'ga2', from: 'P001', aud: { scope: 'college' }, title: 'College closed on Friday for Kanakadasa Jayanthi', body: 'The college remains closed on Friday 27 November. Classes resume on Saturday with Blue Book verification.', created: stamp(addDays('2026-11-27', -3), 1050), urgent: true },
+      { id: 'ga3', from: 'H001', aud: { scope: 'sections', sections: ['CSE-3A', 'CSE-3B', 'CSE-5A', 'CSE-5B'] }, title: 'Department hackathon: registrations open', body: 'Teams of up to 4. Register with your class teacher by 5 December. Problem statements are attached.', created: stamp(d(6), 690), attach: ['hackathon-problems.pdf'] },
+      { id: 'ga4', from: 'H002', aud: { scope: 'sections', sections: ['ECE-5A', 'ECE-5B'] }, title: 'Industrial visit on 4 December', body: 'Fifth semester ECE visits the regional telecom exchange. Buses leave at 8:00 AM. Carry your ID card; consent forms are attached.', created: stamp(d(4), 960), attach: ['consent-form.pdf'] },
+      { id: 'ga5', from: 'T003', aud: { scope: 'sections', sections: ['CSE-5A'] }, title: 'Bring your lab records on Thursday', body: 'Lab records will be checked and signed during the DBMS lab on Thursday.', created: stamp(d(2), 1110) },
+      { id: 'ga6', from: 'T001', aud: { scope: 'sections', sections: ['CSE-3A'] }, title: 'Class representatives meeting', body: 'Both CRs, please meet me in the staff room at 1:00 PM tomorrow.', created: stamp(d(9), 760) },
+      { id: 'ga7', from: 'P001', aud: { scope: 'college' }, title: 'Attendance condonation forms', body: 'Students below 75% in any subject must meet their class teacher before 10 December. Medical certificates have to be submitted in the office.', created: stamp(d(8), 1000), pinned: true, expires: '2026-12-10' },
+      { id: 'ga8', from: 'H002', aud: { scope: 'sections', sections: ['ECE-3A', 'ECE-3B', 'ECE-5A', 'ECE-5B'] }, title: 'Guest lecture on 5G', body: 'Seminar hall, Wednesday 2:05 PM. Attendance is compulsory for all ECE students.', created: stamp(d(11), 900) },
+      { id: 'ga9', from: 'T006', aud: { scope: 'sections', sections: ['ECE-3B'] }, title: 'Extra class for Network Analysis', body: 'Saturday 10:25 AM in room 204 to finish Module 4 before the test.', created: stamp(d(5), 1140) },
+      { id: 'ga10', from: 'P001', aud: { scope: 'college' }, title: 'Sports day volunteers', body: 'Interested students can give their names to the physical education department by Friday.', created: stamp(d(13), 720) }
+    ];
+    return L.filter(function (a) { return a.created >= INBOX_START + 'T00:00'; }).map(function (a) { a.gen = true; return a; });
+  }
+  const GEN_ANNS = genAnns();
+  function anns() { return cached('anns', function () { return GEN_ANNS.concat(store.anns).filter(function (a) { return (a.scheduled || a.created) <= now(); }).sort(function (a, b) { return (b.scheduled || b.created) < (a.scheduled || a.created) ? -1 : 1; }); }); }
+  function allAnnsBy(sid) { return GEN_ANNS.concat(store.anns).filter(function (a) { return a.from === sid; }).sort(function (a, b) { return (b.scheduled || b.created) < (a.scheduled || a.created) ? -1 : 1; }); }
+  function audienceSections(aud) {
+    if (aud.scope === 'college') return SECTIONS.map(function (s) { return s.id; });
+    return SECTIONS.filter(function (s) { return (aud.sections || []).indexOf(s.id) >= 0; }).map(function (s) { return s.id; });
+  }
+  function annFor(st) { return anns().filter(function (a) { return audienceSections(a.aud).indexOf(st.section) >= 0 && (!a.expires || a.expires >= today()); }); }
+  function annForAll(st) { return anns().filter(function (a) { return audienceSections(a.aud).indexOf(st.section) >= 0; }); }
+  /* which sections a person may announce to */
+  function allowedSections(sf) {
+    if (!sf) return [];
+    if (sf.role === 'principal') return SECTIONS.map(function (s) { return s.id; });
+    if (sf.role === 'hod') return SECTIONS.filter(function (s) { return s.dept === sf.dept; }).map(function (s) { return s.id; });
+    if (sf.role === 'teacher') { const o = {}; teacherSections(sf.id).forEach(function (s) { o[s] = 1; }); if (sf.classOf) o[sf.classOf] = 1; return Object.keys(o).sort(); }
+    return [];
+  }
+  function postAnn(a, who) {
+    const sf = staff(a.from);
+    const ok = allowedSections(sf);
+    const target = a.aud.scope === 'college' ? null : a.aud.sections;
+    if (a.aud.scope === 'college' && sf.role !== 'principal') throw new Error('Only the Principal can announce to the whole college');
+    if (target && target.some(function (s) { return ok.indexOf(s) < 0; })) throw new Error('You can only announce to sections you are in charge of');
+    a.id = 'an' + Date.now(); a.created = now();
+    store.anns.push(a);
+    log(who, 'Posted announcement "' + a.title + '" to ' + (a.aud.scope === 'college' ? 'the whole college' : a.aud.sections.length + ' section(s)') + (a.scheduled ? ', scheduled for ' + a.scheduled.replace('T', ' ') : ''));
+    save();
+  }
+  function audienceSize(a) { const secs = audienceSections(a.aud); let n = 0; secs.forEach(function (s) { n += sectionStudents(s).length; }); return n; }
+  function seenCount(a) {
+    const real = Object.keys(store.seen[a.id] || {});
+    if (!a.gen) return real.length;
+    const n = audienceSize(a), age = (dateOf(today()) - dateOf(stDate(a.created))) / 864e5;
+    const frac = Math.min(0.97, 0.55 + age * 0.06);
+    const base = Math.floor(n * frac);
+    return Math.min(n, base + real.length);
+  }
+  function markSeen(aid, usn) { if (!store.seen[aid]) store.seen[aid] = {}; if (!store.seen[aid][usn]) { store.seen[aid][usn] = 1; save(); } }
+
+  /* ---------- inbox: one per student (the parent sees the same items) ---------- */
+  function inboxFor(st) {
+    return cached('ib' + st.usn + now(), function () {
+      const items = [], N = now();
+      const add = function (it) { if (it.delivered <= N && it.delivered >= INBOX_START) items.push(it); };
+      // 1) absences, batched
+      for (let d = INBOX_START; d <= today(); d = addDays(d, 1)) {
+        const groups = {};
+        classesOn(st.section, d).forEach(function (c) {
+          if (!c.subj) return;
+          const vs = sessionVersions(st.section, d, c);
+          let sentAbsent = null, pendingIdx = -1;
+          for (let i = 0; i < vs.length; i++) {
+            const v = vs[i], abs = v.absent.indexOf(st.usn) >= 0;
+            const dl = deliveryFor(v.at);
+            const next = vs[i + 1];
+            const replacedBeforeSend = next && next.at < dl.at; // corrected before its batch went out
+            if (replacedBeforeSend) continue;
+            if (sentAbsent === null) { if (abs) { const g = groups[dl.at] || (groups[dl.at] = { list: [], late: dl.late, marked: v.at }); g.list.push(c); g.marked = v.at > g.marked ? v.at : g.marked; } sentAbsent = abs; }
+            else if (abs !== sentAbsent) {
+              add({ id: 'cor-' + st.usn + d + c.pid + i, cat: 'attendance', title: abs ? 'Correction: marked absent in ' + SUBJ[c.subj].short : 'Correction: now marked present in ' + SUBJ[c.subj].short, body: fmtShort(d) + ', period ' + c.period.label + ' (' + clock(c.period.start) + '). Corrected by the teacher at ' + clock(stMin(v.at)) + (dl.late ? ' on ' + fmtShort(stDate(v.at)) : '') + '.', from: v.by || teacherName(c.subj, st.section), created: v.at, delivered: dl.at, late: dl.late, link: { tab: 'attendance', arg: d } });
+              sentAbsent = abs;
+            }
+            pendingIdx = i;
+          }
+        });
+        Object.keys(groups).forEach(function (at) {
+          const g = groups[at];
+          const list = g.list.map(function (c) { return SUBJ[c.subj].short + ' ' + clock(c.period.start); }).join(', ');
+          add({ id: 'abs-' + st.usn + at, cat: 'attendance', title: (stDate(at) === d ? 'Absent today: ' : 'Absent on ' + fmtShort(d) + ': ') + list, body: g.list.length + ' class' + (g.list.length > 1 ? 'es' : '') + ' marked absent. Tap to see the day.', from: 'Attendance', created: g.marked, delivered: at, late: g.late, link: { tab: 'attendance', arg: d } });
+        });
+      }
+      // 2) low-attendance warnings
+      const t = tallyStudent(st);
+      Object.keys(t.per).forEach(function (sid) {
+        const p = t.per[sid]; if (!p.held) return;
+        const pct = p.att / p.held * 100, left = canSkip(p.att, p.held, MIN);
+        const lastAbs = Object.keys(t.days).sort().reverse().filter(function (d) { return t.days[d].miss.some(function (c) { return c.subj === sid; }); })[0];
+        if (!lastAbs) return;
+        const c = t.days[lastAbs].miss.filter(function (x) { return x.subj === sid; }).pop();
+        const vs = sessionVersions(st.section, lastAbs, c);
+        const at = deliveryFor(vs[vs.length - 1].at).at;
+        if (pct < MIN) add({ id: 'low-' + st.usn + sid + at, cat: 'attendance', urgent: true, title: SUBJ[sid].short + ' has dropped below ' + MIN + '% (' + pct.toFixed(1) + '%)', body: needToReach(p.att, p.held, MIN) <= p.rem ? 'Attend the next ' + needToReach(p.att, p.held, MIN) + ' ' + SUBJ[sid].short + ' classes in a row to get back to ' + MIN + '%.' : 'Even attending every remaining class, the best possible is ' + ((p.att + p.rem) / (p.held + p.rem) * 100).toFixed(1) + '%. Please meet your class teacher.', from: 'Attendance', created: at, delivered: at, link: { tab: 'home' } });
+        else if (left <= 2) add({ id: 'edge-' + st.usn + sid + at, cat: 'attendance', title: left === 0 ? 'No more ' + SUBJ[sid].short + ' classes can be missed' : 'Only ' + left + ' more ' + SUBJ[sid].short + ' class' + (left > 1 ? 'es' : '') + ' can be missed', body: 'You are at ' + pct.toFixed(1) + '% in ' + SUBJ[sid].name + '.', from: 'Attendance', created: at, delivered: at, link: { tab: 'home' } });
+      });
+      // 3) announcements (immediate)
+      annForAll(st).forEach(function (a) {
+        const at = a.scheduled || a.created;
+        add({ id: 'ann-' + a.id, cat: 'announcements', urgent: !!a.urgent, pinned: !!a.pinned && (!a.expires || a.expires >= today()), expires: a.expires, title: a.title, body: a.body, from: staff(a.from).name, created: a.created, delivered: at, scheduled: !!a.scheduled, link: { tab: 'news', arg: a.id }, ann: a.id });
+      });
+      // 4) study material + assignments (immediate) + reminders
+      allFiles().filter(function (f) { return f.sections.indexOf(st.section) >= 0; }).forEach(function (f) {
+        const s = SUBJ[f.subj], at = f.updated || f.created;
+        const what = f.kind === 'notes' ? 'New notes' : f.kind === 'qb' ? 'New question bank' : f.kind === 'assignment' ? 'New assignment' : 'New project';
+        add({ id: 'f-' + f.id + (f.version || 1), cat: f.kind === 'assignment' || f.kind === 'project' ? 'assignments' : 'material', title: (f.version > 1 ? 'Updated: ' : what + ': ') + s.short + ' ' + (f.module ? 'Module ' + f.module + (f.kind === 'qb' ? ' question bank' : ' notes') : f.title) + (f.version > 1 && f.module ? '' : ''), body: (f.kind === 'assignment' || f.kind === 'project') && f.due ? 'Due ' + fmtShort(f.due) + '.' : s.name, from: staff(f.by) ? staff(f.by).name : 'Teacher', created: at, delivered: at, link: { tab: 'subjects', arg: f.subj + '/' + f.id } });
+        if (f.due && (f.kind === 'assignment' || f.kind === 'project')) {
+          const r1 = stamp(addDays(f.due, -1), 1080), r2 = stamp(f.due, 480);
+          if (r1 > f.created) add({ id: 'r1-' + f.id, cat: 'assignments', title: 'Due tomorrow: ' + s.short + ' ' + f.title, body: 'Due ' + fmtShort(f.due) + '.', from: 'Reminder', created: r1, delivered: r1, link: { tab: 'subjects', arg: f.subj + '/' + f.id } });
+          if (r2 > f.created) add({ id: 'r2-' + f.id, cat: 'assignments', urgent: false, title: 'Due today: ' + s.short + ' ' + f.title, body: 'Due today, ' + fmtShort(f.due) + '.', from: 'Reminder', created: r2, delivered: r2, link: { tab: 'subjects', arg: f.subj + '/' + f.id } });
+        }
+      });
+      // 5) marks
+      sectionSubjects(st.section).forEach(function (s, i) {
+        const at = stamp(addDays('2026-11-24', i % 4), 1020 + i * 7);
+        add({ id: 'mk-ia2-' + s.id, cat: 'marks', title: 'IA test 2 marks published for ' + s.short, body: s.name, from: teacherName(s.id, st.section), created: at, delivered: at, link: { tab: 'marks' } });
+      });
+      store.markPubs.filter(function (m) { return m.section === st.section; }).forEach(function (m) {
+        add({ id: 'mk-' + m.id, cat: 'marks', title: MARK_FIELDS[m.field][0] + ' marks published for ' + SUBJ[m.subj].short, body: SUBJ[m.subj].name, from: m.by, created: m.at, delivered: m.at, link: { tab: 'marks' } });
+      });
+      // 6) timetable + calendar
+      const cal = [
+        { id: 'cal-kj', title: 'Holiday on Fri 27 Nov', body: 'Kanakadasa Jayanthi. No classes.', at: '2026-11-24T17:00' },
+        { id: 'cal-bb', title: 'Sat 28 Nov follows the Wednesday timetable', body: 'Blue Book verification day.', at: '2026-11-26T17:30' },
+        { id: 'cal-it3', title: 'Exam timetable out: Internal Test 3', body: '21 to 23 December, then lab tests.', at: stamp(addDays(today(), -1), 992) }
+      ];
+      cal.forEach(function (c) { add({ id: c.id, cat: 'timetable', title: c.title, body: c.body, from: 'College office', created: c.at, delivered: c.at, link: { tab: 'calendar' } }); });
+      store.calNews.forEach(function (c) { add({ id: 'cn-' + c.id, cat: 'timetable', title: c.title, body: c.body, from: c.by, created: c.at, delivered: c.at, link: { tab: 'calendar' } }); });
+      store.timetables.filter(function (x) { return x.status === 'approved' && x.section === st.section && x.decidedAt; }).forEach(function (x) {
+        add({ id: 'tt-' + x.id, cat: 'timetable', title: 'New timetable from ' + fmtShort(x.from), body: 'Your section\'s timetable changes from ' + fmtShort(x.from) + '. Tap to see it.', from: x.decidedBy, created: x.decidedAt, delivered: x.decidedAt, link: { tab: 'calendar' } });
+      });
+      return items.sort(function (a, b) { return a.delivered < b.delivered ? 1 : a.delivered > b.delivered ? -1 : (a.id < b.id ? 1 : -1); });
+    });
+  }
+  /* absences waiting for the next batch (shown to staff and as a hint in the inbox) */
+  function pendingAbsences(st) {
+    const N = now(), out = [];
+    classesOn(st.section, today()).forEach(function (c) {
+      if (!c.subj) return;
+      const vs = sessionVersions(st.section, today(), c); if (!vs.length) return;
+      const v = vs[vs.length - 1];
+      if (v.absent.indexOf(st.usn) >= 0) { const dl = deliveryFor(v.at); if (dl.at > N) out.push({ c: c, at: dl.at }); }
+    });
+    return out;
+  }
+  function teacherName(sid, sec) { const t = teachersOf(sid, sec)[0]; return t ? t.name : 'Teacher'; }
+  function clock(m) { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + ':' + p2(mm); }
+  function fmtShort(d) { const x = dateOf(d); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.getDay()] + ' ' + x.getDate() + ' ' + MON[x.getMonth()]; }
+  function isRead(user, id) { return !!(store.read[user] || {})[id]; }
+  function markRead(user, ids) { if (!store.read[user]) store.read[user] = {}; let ch = false; ids.forEach(function (i) { if (!store.read[user][i]) { store.read[user][i] = 1; ch = true; } }); if (ch) save(); }
+  function wasPushed(user, id) { return !!(store.pushed[user] || {})[id]; }
+  function markPushed(user, ids) { if (!store.pushed[user]) store.pushed[user] = {}; ids.forEach(function (i) { store.pushed[user][i] = 1; }); save(); }
+  function muted(user) { return store.mute[user] || { material: false, assignments: false }; }
+  function setMute(user, m) { store.mute[user] = m; save(); }
+
+  /* ---------- accounts: students and parents use USN + 4-digit PIN ---------- */
+  function pinHash(usn, who, pin) { return Math.floor(hash('present|' + usn + '|' + who + '|' + pin) * 1e12).toString(36); }
+  const PRESET_DEVICE = { student: 'Android phone · Chrome', parent: 'Android phone · Chrome' };
+  function unclaimedDemo(usn) { return /0(15|45)$/.test(usn); } // a couple of accounts per class left unclaimed to show the first-time flow
+  function account(usn, who) {
+    const st = student(usn); if (!st) return null;
+    const a = (store.accounts[st.usn] || {})[who];
+    if (a) return a.reset ? null : a;
+    if (st.imported || unclaimedDemo(st.usn) || store.accounts[st.usn] && store.accounts[st.usn]['reset_' + who]) return null;
+    return { hash: pinHash(st.usn, who, DEMO_PIN), hint: 'The demo PIN', at: stamp(addDays(SEM_START, who === 'student' ? 2 : 5), who === 'student' ? 1140 : 1260), device: PRESET_DEVICE[who], preset: true };
+  }
+  function lockState(usn, who) {
+    const l = store.locks[usn + '|' + who];
+    if (!l) return { fails: 0, locked: false };
+    const left = l.until ? l.until - Date.now() : 0;
+    if (l.until && left <= 0) { delete store.locks[usn + '|' + who]; save(); return { fails: 0, locked: false }; }
+    return { fails: l.fails, locked: left > 0, left: left };
+  }
+  function tryPin(usn, who, pin) {
+    const st = student(usn); if (!st) return { ok: false, err: 'nouser' };
+    const a = account(st.usn, who); if (!a) return { ok: false, err: 'unclaimed' };
+    const ls = lockState(st.usn, who);
+    if (ls.locked) return { ok: false, err: 'locked', left: ls.left };
+    if (a.hash === pinHash(st.usn, who, pin)) { delete store.locks[st.usn + '|' + who]; save(); return { ok: true }; }
+    const k = st.usn + '|' + who, l = store.locks[k] || { fails: 0 };
+    l.fails++;
+    if (l.fails >= 5) { l.until = Date.now() + 15 * 60000; log(st.usn, (who === 'parent' ? 'Parent' : 'Student') + ' account locked for 15 minutes after 5 wrong PINs'); }
+    store.locks[k] = l; save();
+    return { ok: false, err: l.until ? 'locked' : 'wrong', fails: l.fails, hint: a.hint, left: l.until ? l.until - Date.now() : 0 };
+  }
+  function claim(usn, who, pin, hint, device) {
+    const st = student(usn);
+    if (!st) throw new Error('nouser');
+    if (account(st.usn, who)) throw new Error('claimed');
+    if (!/^\d{4}$/.test(pin)) throw new Error('pin');
+    if (!hint.trim()) throw new Error('hint');
+    if (hint.replace(/\D/g, '').indexOf(pin) >= 0 || hint.indexOf(pin) >= 0) throw new Error('hintpin');
+    if (!store.accounts[st.usn]) store.accounts[st.usn] = {};
+    store.accounts[st.usn][who] = { hash: pinHash(st.usn, who, pin), hint: hint.trim(), at: now(), device: device };
+    delete store.accounts[st.usn]['reset_' + who];
+    log(st.usn, (who === 'parent' ? 'Parent' : 'Student') + ' account set up on ' + device);
+    save();
+  }
+  function resetPin(usn, who, by) {
+    const st = student(usn);
+    if (!store.accounts[st.usn]) store.accounts[st.usn] = {};
+    delete store.accounts[st.usn][who];
+    store.accounts[st.usn]['reset_' + who] = true;
+    delete store.locks[st.usn + '|' + who];
+    log(by, 'Reset the ' + who + ' PIN for ' + st.usn);
+    save();
+  }
+  function staffLogin(email, password) {
+    email = String(email || '').trim().toLowerCase();
+    for (let i = 0; i < STAFF.length; i++) if (STAFF[i].email === email && STAFF[i].password === password) return STAFF[i];
+    return null;
+  }
+
+  /* ---------- admin: break times, calendar, imports ---------- */
+  function batches() { return store.batches; }
+  function setEndBatch(day, min, by) {
+    const b = (store.batches[day] || []).filter(function (x) { return x < 900; });
+    if (min) b.push(min);
+    store.batches[day] = b;
+    log(by, 'Set the end-of-day batch for ' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day] + ' to ' + (min ? clock(min) + (min >= 720 ? ' PM' : ' AM') : 'none'));
+    save();
+  }
+  function setDay(date, type, label, by) {
+    if (type) store.calendar[date] = { type: type, label: label }; else delete store.calendar[date];
+    const txt = type ? (TYPES[type].kind === 'off' ? 'No classes on ' + fmtShort(date) : fmtShort(date) + ': ' + (label || TYPES[type].label)) : fmtShort(date) + ' is a regular class day again';
+    store.calNews.push({ id: 'c' + Date.now(), title: txt, body: label || (type ? TYPES[type].label : 'Calendar updated'), at: now(), by: staff(by) ? staff(by).name : by });
+    log(staff(by) ? staff(by).name : by, 'Calendar: ' + txt);
+    save();
+  }
   function importStudents(rows, who) {
     rows.forEach(function (r) { r.imported = true; r.base = 1; r.skill = 0.7; });
     const by = {}; store.imported.forEach(function (s) { by[s.usn] = s; });
@@ -269,50 +661,83 @@ const DB = (function () {
     save();
   }
 
-  /* ---------- college-wide figures for the Principal (other departments are illustrative) ---------- */
-  const DEPTS = [
-    { id: 'AIML', name: 'AI & ML' }, { id: 'CSE', name: 'Computer Science' }, { id: 'ISE', name: 'Information Science' },
-    { id: 'ECE', name: 'Electronics & Comm.' }, { id: 'EEE', name: 'Electrical' }, { id: 'ME', name: 'Mechanical' }, { id: 'CV', name: 'Civil' }
-  ];
-  function deptGrid() {
-    return DEPTS.map(function (d) {
-      return { dept: d, sems: [1, 3, 5, 7].map(function (sem) {
-        if (d.id === 'AIML' && sem === 1) {
-          const a = sectionSummary(null);
-          return { sem: sem, pct: a.pct, below: a.below, n: a.n, live: true };
-        }
-        const r = hash(d.id + sem);
-        const n = 120 + Math.floor(hash(d.id + sem + 'n') * 120);
-        const pct = 74 + r * 20;
-        return { sem: sem, pct: pct, below: Math.round(n * Math.max(0.03, (92 - pct) / 40)), n: n, live: false };
-      }) };
-    });
+  /* ---------- timetable changes: HOD submits, Principal approves ---------- */
+  function submitTimetable(sec, grid, from, who) {
+    store.timetables.push({ id: 'tt' + Date.now(), section: sec, grid: grid, from: from, status: 'pending', by: who, at: now() });
+    log(who, 'Sent a new timetable for ' + SEC[sec].label + ' (from ' + fmtShort(from) + ') for approval');
+    save();
   }
-  /* section (or whole dept when sec is null) summary */
-  function sectionSummary(sec, sid) {
-    const list = sec ? sectionStudents(sec) : students().filter(function (s) { return SECTIONS.indexOf(s.section) >= 0; });
+  function decideTimetable(id, ok, who) {
+    store.timetables.forEach(function (t) { if (t.id === id) { t.status = ok ? 'approved' : 'rejected'; t.decidedBy = who; t.decidedAt = now(); } });
+    log(who, (ok ? 'Approved' : 'Sent back') + ' a timetable');
+    save();
+  }
+
+  /* ---------- summaries for heatmaps ---------- */
+  function summary(list, sid) {
     let H = 0, A = 0, below = 0, n = 0;
     list.forEach(function (st) {
-      const t = tallyStudent(st);
-      const h = sid ? t.per[sid].held : t.held, a = sid ? t.per[sid].att : t.att;
-      if (!h) return;
-      n++; H += h; A += a; if (a / h * 100 < THRESHOLD) below++;
+      const t = tallyStudent(st), p = sid ? t.per[sid] : t;
+      if (!p || !p.held) return;
+      n++; H += p.held; A += p.att; if (p.att / p.held * 100 < MIN) below++;
     });
     return { pct: H ? A / H * 100 : null, below: below, n: n };
   }
+  function sectionSummary(sec, sid) { return cached('sum' + sec + sid, function () { return summary(sectionStudents(sec), sid); }); }
+  function groupSummary(dept, sem) { return cached('g' + dept + sem, function () { return summary(students().filter(function (s) { return (!dept || s.dept === dept) && (!sem || s.sem === sem) && SEC[s.section]; })); }); }
 
-  function staff(id) { for (let i = 0; i < STAFF.length; i++) if (STAFF[i].id === id) return STAFF[i]; return null; }
+  /* ---------- walkthrough + misc ---------- */
+  function walkDone(user) { return !!store.walk[user]; }
+  function setWalkDone(user) { store.walk[user] = now(); save(); }
   function audit() { return store.audit; }
   function reset() { store = blank(); save(); }
 
+  /* ---------- tiny PDF writer for the sample files ---------- */
+  function makePDF(title, lines) {
+    const escp = function (s) { return String(s).replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, '-'); };
+    let y = 780; const ops = ['BT /F2 20 Tf 56 ' + y + ' Td (' + escp(title) + ') Tj ET'];
+    y -= 34;
+    lines.forEach(function (l, i) { ops.push('BT /F1 ' + (i === 0 ? 12 : 11) + ' Tf 56 ' + y + ' Td (' + escp(l) + ') Tj ET'); y -= i === 0 ? 26 : 17; });
+    const content = ops.join('\n');
+    const objs = ['', '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [5 0 R] /Count 1 >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>', '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'];
+    let out = '%PDF-1.4\n'; const off = [];
+    for (let i = 1; i < objs.length; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+    const xr = out.length;
+    out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+    for (let i = 1; i < objs.length; i++) out += ('0000000000' + off[i]).slice(-10) + ' 00000 n \n';
+    out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+    const bytes = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+  function sampleFile(f) {
+    const s = SUBJ[f.subj];
+    const kind = { notes: 'Lecture notes', qb: 'Question bank', assignment: 'Assignment', project: 'Project brief' }[f.kind] || 'File';
+    const lines = [s.short + ' - ' + s.name + '  |  ' + kind + (f.module ? ', Module ' + f.module : ''), 'Demo Institute of Technology  -  sample file for the Present demo.', 'This file was generated for the demo. Real files are uploaded by teachers.', ''];
+    if (f.kind === 'qb') for (let i = 1; i <= 8; i++) lines.push(i + '. Sample question ' + i + ' on module ' + f.module + ' (' + (i % 2 ? 6 : 10) + ' marks)');
+    else if (f.kind === 'assignment' || f.kind === 'project') { lines.push('Due: ' + (f.due ? fmtShort(f.due) : '-')); lines.push('Submit to your teacher as instructed in class.'); for (let i = 1; i <= 4; i++) lines.push('Task ' + i + ': sample task text.'); }
+    else for (let i = 1; i <= 10; i++) lines.push('Topic ' + f.module + '.' + i + ': sample heading and summary text.');
+    return makePDF(f.title, lines);
+  }
+  function sampleAttachment(name, a) { return makePDF(name.replace(/\.pdf$/, ''), [a.title, 'Demo Institute of Technology  -  sample attachment for the Present demo.', '', a.body.slice(0, 90), a.body.slice(90, 180)]); }
+
   return {
-    THRESHOLD: THRESHOLD, DEPT: DEPT, SECTIONS: SECTIONS, SUBJECTS: SUBJECTS, SUBJ: SUBJ, PERIODS: PERIODS, STAFF: STAFF, MENTORS: MENTORS, DEPTS: DEPTS,
-    hash: hash, students: students, student: student, sectionStudents: sectionStudents, staff: staff,
-    today: today, nowMin: nowMin, setClock: setClock, dayInfo: dayInfo, classesOn: classesOn, subjectFor: subjectFor, ttFor: ttFor, baseTT: baseTT,
-    presentAt: presentAt, tallyStudent: tallyStudent, budget: budget,
-    sessionsForTeacher: sessionsForTeacher, roster: roster, getSession: getSession, saveSession: saveSession,
-    marksOf: marksOf, saveMarks: saveMarks, notes: notes, addNote: addNote,
-    timetables: timetables, submitTimetable: submitTimetable, decideTimetable: decideTimetable,
-    login: login, importStudents: importStudents, deptGrid: deptGrid, sectionSummary: sectionSummary, audit: audit, reset: reset
+    MIN: MIN, COLLEGE: COLLEGE, DEMO_PIN: DEMO_PIN, DEPTS: DEPTS, SEMS: SEMS, SECTIONS: SECTIONS, SEC: SEC, SUBJECTS: SUBJECTS, SUBJ: SUBJ, PERIODS: PERIODS, PER: PER, STAFF: STAFF, GRADES: GRADES, SEE_PASS: SEE_PASS, MARK_FIELDS: MARK_FIELDS, HIST_START: HIST_START,
+    hash: hash, hhmm: hhmm, toMin: toMin, stamp: stamp, stDate: stDate, stMin: stMin, clock: clock, fmtShort: fmtShort,
+    today: today, now: now, nowMin: nowMin, setClock: setClock, reload: load,
+    students: students, student: student, sectionStudents: sectionStudents, sectionSubjects: sectionSubjects, staff: staff,
+    dayInfo: dayInfo, isClassDay: isClassDay, nextClassDay: nextClassDay, classesOn: classesOn, ttFor: ttFor,
+    batchesFor: batchesFor, lastBatch: lastBatch, deliveryFor: deliveryFor, nextBatchAfter: nextBatchAfter, batches: batches, setEndBatch: setEndBatch, setDay: setDay,
+    presentAt: presentAt, sessionVersions: sessionVersions, tallyStudent: tallyStudent, budget: budget, weeklyPct: weeklyPct,
+    teaching: teaching, teachingConfirmed: teachingConfirmed, setTeaching: setTeaching, defaultTeaching: defaultTeaching, teaches: teaches, teacherSections: teacherSections, teachersOf: teachersOf,
+    sessionsFor: sessionsFor, findSession: findSession, canCorrect: canCorrect, saveSession: saveSession,
+    marksOf: marksOf, saveMarks: saveMarks, gradeOf: gradeOf, prevSems: prevSems,
+    allFiles: allFiles, filesFor: filesFor, file: file, saveFile: saveFile, markSubjectSeen: markSubjectSeen, subjectSeen: subjectSeen, setOffline: setOffline, isOffline: isOffline, sampleFile: sampleFile, sampleAttachment: sampleAttachment,
+    anns: anns, annFor: annFor, allAnnsBy: allAnnsBy, audienceSections: audienceSections, allowedSections: allowedSections, postAnn: postAnn, audienceSize: audienceSize, seenCount: seenCount, markSeen: markSeen,
+    inboxFor: inboxFor, pendingAbsences: pendingAbsences, isRead: isRead, markRead: markRead, wasPushed: wasPushed, markPushed: markPushed, muted: muted, setMute: setMute,
+    account: account, lockState: lockState, tryPin: tryPin, claim: claim, resetPin: resetPin, staffLogin: staffLogin,
+    importStudents: importStudents, submitTimetable: submitTimetable, decideTimetable: decideTimetable, timetables: function () { return store.timetables; },
+    sectionSummary: sectionSummary, groupSummary: groupSummary, walkDone: walkDone, setWalkDone: setWalkDone, audit: audit, reset: reset
   };
 })();
