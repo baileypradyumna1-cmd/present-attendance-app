@@ -122,6 +122,7 @@ textarea.in { height: auto; padding: 10px 12px; resize: vertical; width: 100%; }
 .card-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .card-h .sp { min-width: 8px; }
 .grid { display: grid; gap: 16px; }
+.grid > * { min-width: 0; }
 .g-home { grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); grid-template-rows: auto 1fr; grid-template-areas: 'a b' 'c b'; align-items: start; }
 .g-home .ga { grid-area: a; } .g-home .gb { grid-area: b; } .g-home .gc { grid-area: c; }
 @media (max-width: 900px) { .g-home { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: 'a' 'b' 'c'; } }
@@ -204,7 +205,7 @@ main { padding-top: 22px; padding-bottom: 40px; }
 .roles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 26px 0 10px; }
 @media (max-width: 980px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .roles { grid-template-columns: 1fr; } }
-.role { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.role { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: transform .18s, box-shadow .18s, border-color .18s; }
 .role:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--line-2); }
 .role .glyph { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; margin-bottom: 14px; }
 .role h3 { font-size: 18px; }
@@ -620,6 +621,40 @@ label.drop { display: block; cursor: pointer; }
 .opts { display: grid; gap: 8px; margin-top: 12px; }
 .opts .tick { flex-wrap: wrap; }
 textarea.in { font: inherit; }
+
+/* mentor */
+.tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font: 700 11px var(--body); margin-left: 2px; }
+.mentee { text-decoration: none; color: var(--ink); }
+.m-stats { display: flex; align-items: center; gap: 10px; }
+.m-num { display: grid; justify-items: end; gap: 2px; }
+@media (max-width: 560px) { .mentee { grid-template-columns: auto 1fr; } .m-stats { grid-column: 1 / -1; justify-content: flex-end; } }
+.insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.insights li { position: relative; padding: 9px 12px 9px 34px; border-radius: 12px; font-size: 14px; background: var(--surface-3); }
+.insights li::before { content: ""; position: absolute; left: 13px; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
+.insights li.bad { background: var(--bad-soft); } .insights li.bad::before { background: var(--bad); }
+.insights li.warn { background: var(--warn-soft); } .insights li.warn::before { background: var(--warn); }
+.insights li.ok { background: var(--good-soft); } .insights li.ok::before { background: var(--good); }
+.spark-big { width: 100%; height: 110px; display: block; }
+.spark-big path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark-big line { stroke: var(--ink-3); stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.spark-big circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.note-item { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.radio { display: inline-flex; align-items: center; cursor: pointer; }
+.radio input { position: absolute; opacity: 0; pointer-events: none; }
+.radio span { border-radius: 9px; padding: 6px 12px; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.radio input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.radio input:focus-visible + span { outline: 2px solid var(--accent); }
+.flag { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; background: var(--surface); }
+.flag.urgent.st-open { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
+.flag.st-resolved { background: var(--surface-3); }
+.flag-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.flag-h a { color: var(--ink); text-decoration: none; }
+.flag p { font-size: 14px; margin-bottom: 4px; }
+.flag-thread { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--line-2); display: grid; gap: 8px; font-size: 13.5px; }
+.flag-reply { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.flag-reply .in { flex: 1; min-width: 180px; }
+@media (min-width: 981px) { .roles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 980px) and (min-width: 641px) { .roles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 </style>
 </head>
@@ -1478,14 +1513,48 @@ const DB = (function () {
     }
   });
 
+  /* ---------- mentors: each teacher looks after two groups of 15 students in their department ---------- */
+  DEPTS.forEach(function (d) {
+    const ts = STAFF.filter(function (s) { return s.dept === d.id && s.role === 'teacher'; });
+    const secs = SECTIONS.filter(function (s) { return s.dept === d.id; });
+    // never their own class, so a flag always reaches someone else
+    ts.forEach(function (t, i) { t.mentorOf = [{ section: secs[(i + 1) % secs.length].id, from: 16, to: 30 }, { section: secs[(i + 2) % secs.length].id, from: 1, to: 15 }]; });
+  });
+  function inGroup(st, g) { return g.section === st.section && st.roll >= g.from && st.roll <= g.to; }
+  function genMentees(tid) { const t = STF[tid]; return t && t.mentorOf ? GEN.filter(function (st) { return t.mentorOf.some(function (g) { return inGroup(st, g); }); }) : []; }
+  function classTeacherOf(sec) { return STAFF.filter(function (s) { return s.classOf === sec; })[0] || null; }
+  function hodOf(dept) { return STAFF.filter(function (s) { return s.role === 'hod' && s.dept === dept; })[0] || null; }
+  /* a few starting notes and flags, so the mentor screens aren't empty */
+  function seedMentor() {
+    const notes = {}, flags = [];
+    const worst = function (tid, sec) { return genMentees(tid).filter(function (st) { return !sec || st.section === sec; }).sort(function (a, b) { return a.base - b.base; }); };
+    const k = worst('T001', 'CSE-3B'), n = worst('T003', 'CSE-5B'), e = worst('T005');
+    const at = function (dd, m) { return stamp(addDays(today(), -dd), m); };
+    if (k[0]) {
+      notes[k[0].usn] = [{ id: 'sn1', at: at(9, 760), by: 'T001', text: 'Says the bus from home is often late for the 8:30 class. Suggested the earlier bus.' }, { id: 'sn2', at: at(2, 1150), by: 'T001', text: 'Missed three more mornings this week. Will flag to the class teacher.' }];
+      flags.push({ id: 'sf1', usn: k[0].usn, by: 'T001', cat: 'attendance', level: 'urgent', text: 'Attendance keeps dropping, mostly first-period classes. Already spoke to the student twice. Please call the parents.', at: at(1, 970), status: 'open', updates: [] });
+    }
+    if (n[1]) {
+      notes[n[1].usn] = [{ id: 'sn3', at: at(6, 845), by: 'T003', text: 'IA 2 scores dropped in DBMS and OS. Student says they found Module 3 hard.' }];
+      flags.push({ id: 'sf2', usn: n[1].usn, by: 'T003', cat: 'marks', level: 'concern', text: 'Internal marks are slipping in DBMS and OS. Could the subject teachers suggest extra practice before IA 3?', at: at(5, 990), status: 'ack', updates: [{ at: at(4, 700), by: 'T004', text: 'Noted. I have asked for a Saturday doubt-clearing session for Module 3.', status: 'ack' }] });
+    }
+    if (e[2]) {
+      notes[e[2].usn] = [{ id: 'sn4', at: at(12, 800), by: 'T005', text: 'Seemed stressed about family matters. Pointed them to the college counsellor.' }];
+      flags.push({ id: 'sf3', usn: e[2].usn, by: 'T005', cat: 'wellbeing', level: 'concern', text: 'Student mentioned stress at home. Recommending a session with the counsellor.', at: at(11, 960), status: 'resolved', updates: [{ at: at(10, 660), by: 'H002', text: 'Counsellor has met the student. Following up next month.', status: 'resolved' }] });
+    }
+    return { notes: notes, flags: flags };
+  }
+
   /* ---------- the store (stands in for the database) ---------- */
   function blank() {
-    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {} };
+    const seed = seedMentor();
+    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {}, mnotes: seed.notes, flags: seed.flags };
   }
   let store = blank();
   let C = {};
   function load() {
     try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); store = raw && raw.v === 2 ? Object.assign(blank(), raw) : blank(); } catch (e) { store = blank(); }
+    if (!store.flags) { const b = blank(); store.flags = b.flags; store.mnotes = b.mnotes; }
     bust();
   }
   load();
@@ -1951,6 +2020,44 @@ const DB = (function () {
     return null;
   }
 
+  /* ---------- mentoring: mentees, notes, flags ---------- */
+  function menteesOf(tid) { const t = STF[tid]; if (!t || !t.mentorOf) return []; return cached('me' + tid, function () { return students().filter(function (st) { return t.mentorOf.some(function (g) { return inGroup(st, g); }); }); }); }
+  function mentorFor(usn) { const st = student(usn); if (!st) return null; return STAFF.filter(function (s) { return s.mentorOf && s.mentorOf.some(function (g) { return inGroup(st, g); }); })[0] || null; }
+  const FLAG_CATS = { attendance: 'Attendance', marks: 'Internal marks', wellbeing: 'Wellbeing', discipline: 'Conduct', other: 'Other' };
+  function mnotes(usn) { return store.mnotes[usn] || []; }
+  function addMNote(usn, text, by) {
+    if (!store.mnotes[usn]) store.mnotes[usn] = [];
+    store.mnotes[usn].unshift({ id: 'n' + Date.now(), at: now(), by: by, text: text });
+    log(staff(by).name, 'Added a mentor note on ' + student(usn).name);
+    save();
+  }
+  function flagsAll() { return store.flags.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
+  function flagsFor(usn) { return flagsAll().filter(function (f) { return f.usn === usn; }); }
+  /* who sees a flag: the mentor who raised it, the student's class teacher and the department HOD */
+  function flagsVisible(sf, asRole) {
+    return flagsAll().filter(function (f) {
+      const st = student(f.usn); if (!st) return false;
+      if (asRole === 'mentor') return f.by === sf.id;
+      if (asRole === 'teacher') return sf.classOf === st.section;
+      if (asRole === 'hod') return sf.dept === st.dept;
+      if (asRole === 'principal') return true;
+      return false;
+    });
+  }
+  function addFlag(f, by) {
+    const st = student(f.usn), ct = classTeacherOf(st.section), hod = hodOf(st.dept);
+    store.flags.push({ id: 'f' + Date.now(), usn: st.usn, by: by, cat: f.cat, level: f.level, text: f.text, at: now(), status: 'open', updates: [] });
+    log(staff(by).name, 'Flagged ' + st.name + ' (' + FLAG_CATS[f.cat] + ', ' + f.level + ') to ' + [ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and '));
+    save();
+  }
+  function updateFlag(id, status, text, by) {
+    const f = store.flags.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    if (status) f.status = status;
+    f.updates.push({ at: now(), by: by, text: text || '', status: f.status });
+    log(staff(by).name, (status === 'resolved' ? 'Resolved' : status === 'ack' ? 'Acknowledged' : status === 'open' ? 'Reopened' : 'Replied to') + ' a flag on ' + student(f.usn).name);
+    save();
+  }
+
   /* ---------- admin: break times, calendar, imports ---------- */
   function batches() { return store.batches; }
   function setEndBatch(day, min, by) {
@@ -2053,6 +2160,7 @@ const DB = (function () {
     inboxFor: inboxFor, pendingAbsences: pendingAbsences, isRead: isRead, markRead: markRead, wasPushed: wasPushed, markPushed: markPushed, muted: muted, setMute: setMute,
     account: account, lockState: lockState, tryPin: tryPin, claim: claim, resetPin: resetPin, staffLogin: staffLogin,
     importStudents: importStudents, submitTimetable: submitTimetable, decideTimetable: decideTimetable, timetables: function () { return store.timetables; },
+    menteesOf: menteesOf, mentorFor: mentorFor, classTeacherOf: classTeacherOf, hodOf: hodOf, FLAG_CATS: FLAG_CATS, mnotes: mnotes, addMNote: addMNote, flagsAll: flagsAll, flagsFor: flagsFor, flagsVisible: flagsVisible, addFlag: addFlag, updateFlag: updateFlag,
     sectionSummary: sectionSummary, groupSummary: groupSummary, walkDone: walkDone, setWalkDone: setWalkDone, audit: audit, reset: reset
   };
 })();
@@ -2182,6 +2290,7 @@ const ROLES = {
   student: { name: 'Student', glyph: 'book', color: 'linear-gradient(135deg,#2240c0,#6a3fd6)', blurb: 'Your day, bunk runway, notes, marks and targets.' },
   parent: { name: 'Parent', glyph: 'heart', color: 'linear-gradient(135deg,#d55181,#eb6834)', blurb: 'Everything your ward sees, with your own PIN.' },
   teacher: { name: 'Teacher', glyph: 'grid', color: 'linear-gradient(135deg,#0e8ab8,#14895c)', blurb: 'Tap-the-seat attendance, uploads and announcements.' },
+  mentor: { name: 'Mentor', glyph: 'users', color: 'linear-gradient(135deg,#c98500,#eb6834)', blurb: 'Insights on your mentees, notes, and flags to the class teacher and HOD.' },
   hod: { name: 'HOD', glyph: 'shield', color: 'linear-gradient(135deg,#6250d6,#2a78d6)', blurb: 'Department heatmap, teachers and timetables.' },
   principal: { name: 'Principal', glyph: 'building', color: 'linear-gradient(135deg,#0e1a2e,#44536a)', blurb: 'The whole college at a glance.' },
   admin: { name: 'College admin', glyph: 'settings', color: 'linear-gradient(135deg,#8a8f2a,#c98500)', blurb: 'Records, PINs, break times and the calendar.' }
@@ -2190,8 +2299,9 @@ function tabsFor(role) {
   const me = meObj();
   if (role === 'student' || role === 'parent') return [['home', 'Home', 'home'], ['subjects', 'Subjects', 'book'], ['attendance', 'Attendance', 'check'], ['marks', 'Marks', 'star'], ['targets', 'Targets', 'target'], ['news', 'Announcements', 'megaphone'], ['calendar', 'Calendar', 'cal']];
   const t = [['classes', 'Classes', 'grid'], ['library', 'Uploads', 'upload'], ['announce', 'Announce', 'megaphone'], ['marks', 'Marks', 'pen']];
+  if (role === 'mentor') return [['mentees', 'Mentees', 'users'], ['flags', 'Flags', 'alert']];
   if (role === 'teacher') { if (me && me.classOf) t.push(['myclass', 'My class', 'users']); t.push(['setup', 'My subjects', 'settings']); return t; }
-  if (role === 'hod') return [['overview', 'Department', 'shield']].concat(t).concat([['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]);
+  if (role === 'hod') return [['overview', 'Department', 'shield'], ['flags', 'Flags', 'alert']].concat(t).concat([['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]);
   if (role === 'principal') return [['college', 'College', 'building'], ['announce', 'Announce', 'megaphone'], ['approvals', 'Approvals', 'inbox'], ['activity', 'Activity', 'list']];
   if (role === 'admin') return [['records', 'Students & PINs', 'users'], ['breaks', 'Break times', 'clock'], ['acal', 'Calendar', 'cal'], ['staff', 'Staff', 'shield'], ['activity', 'Activity', 'list']];
   return [];
@@ -2205,7 +2315,13 @@ function meObj() {
   if (ME.role === 'student' || ME.role === 'parent') return DB.student(ME.usn);
   return DB.staff(ME.id);
 }
-function userKey() { return !ME ? '' : ME.role === 'student' ? 'S:' + ME.usn : ME.role === 'parent' ? 'P:' + ME.usn : ME.id; }
+function userKey() { return !ME ? '' : ME.role === 'student' ? 'S:' + ME.usn : ME.role === 'parent' ? 'P:' + ME.usn : ME.role === 'mentor' ? 'M:' + ME.id : ME.id; }
+/* open flags waiting for this person (mentor: their own unresolved flags) */
+function openFlagCount() {
+  if (!ME || isLearner()) return 0;
+  const me = meObj(), role = ME.role === 'teacher' ? 'teacher' : ME.role;
+  return DB.flagsVisible(me, role).filter(function (f) { return ME.role === 'mentor' ? f.status !== 'resolved' : f.status === 'open'; }).length;
+}
 function isLearner() { return ME && (ME.role === 'student' || ME.role === 'parent'); }
 function signIn(o) {
   ME = Object.assign(o, { exp: Date.now() + 90 * 864e5 }); // each device stays signed in for 90 days
@@ -2242,6 +2358,8 @@ function header(R) {
   const mobileTabs = many ? tabs.slice(0, 4) : tabs;
   const who = isLearner() ? (ME.role === 'parent' ? 'Parent of ' + me.name : me.name) : me.name;
   const sub = isLearner() ? me.usn + ' · ' + secLabel(me.section) : (me.title || roleDef.name + (me.dept ? ' · ' + me.dept : ''));
+  const fc = openFlagCount();
+  const tabLabel = function (t, short) { const lbl = short ? t[1].split(' ')[0] : t[1]; return lbl + ((t[0] === 'flags' || (t[0] === 'myclass' && ME.role === 'teacher')) && fc ? ' <span class="tab-badge">' + fc + '</span>' : ''); };
   return '<div class="demo-strip">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</div>' +
     (IS_IOS && !STANDALONE && isLearner() ? '<div class="ios-strip">' + ic('phone', 14) + ' Open Present from your Home Screen to get notifications. <button data-act="walk-open" data-step="1">How?</button></div>' : '') +
     '<header class="top"><div class="wrap top-in">' +
@@ -2252,10 +2370,10 @@ function header(R) {
     '<button class="btn icon ghost hide-m" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button>' +
     '<button class="who" data-act="menu" aria-label="Menu"><span class="avatar">' + h(initials(me.name)) + '</span><span class="who-t"><b>' + h(who) + '</b><span>' + h(sub) + '</span></span>' + ic('menu') + '</button>' +
     '</div><nav class="wrap tabs desk" aria-label="Sections">' +
-    tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + t[1] + '</a>'; }).join('') +
+    tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + tabLabel(t) + '</a>'; }).join('') +
     '</nav></header>' +
     '<nav class="mob-nav" aria-label="Sections">' +
-    mobileTabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 18) + '<span>' + t[1].split(' ')[0] + '</span></a>'; }).join('') +
+    mobileTabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 18) + '<span>' + tabLabel(t, true) + '</span></a>'; }).join('') +
     (many ? '<button data-act="more" class="' + (mobileTabs.some(function (t) { return t[0] === R.tab; }) ? '' : 'on') + '">' + ic('menu', 18) + '<span>More</span></button>' : '') +
     '</nav>';
 }
@@ -2301,7 +2419,7 @@ function after(R) {
 function landing() {
   let ticks = '';
   for (let i = 0; i < 60; i++) ticks += '<i class="' + (DB.hash('t' + i) < 0.12 ? 'a' : '') + '" style="animation-delay:' + (i * 0.05).toFixed(2) + 's"></i>';
-  const roles = ['student', 'parent', 'teacher', 'hod', 'principal'].map(function (k) {
+  const roles = ['student', 'parent', 'teacher', 'mentor', 'hod', 'principal'].map(function (k) {
     const r = ROLES[k];
     return '<button class="role ' + (UI.login && UI.login.role === k ? 'sel' : '') + '" data-act="pick" data-role="' + k + '"><div class="glyph" style="background:' + r.color + '">' + ic(r.glyph, 22) + '</div><span class="go">' + ic('right') + '</span><h3>' + r.name + '</h3><p>' + r.blurb + '</p></button>';
   }).join('');
@@ -2372,14 +2490,14 @@ function loginCard() {
     }).join('');
     return '<div class="card picker">' + head + '<div class="login-grid">' + form + '<div class="demo-creds"><b class="small">Demo ' + (role === 'parent' ? 'wards' : 'students') + '</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts. Set-up ones use PIN <b class="mono">' + DB.DEMO_PIN + '</b>; "new" ones let you try the first-time flow.</p>' + list + '</div></div></div>';
   }
-  const accts = DB.STAFF.filter(function (s) { return s.role === role; });
+  const accts = DB.STAFF.filter(function (s) { return role === 'mentor' ? !!s.mentorOf : s.role === role; });
   return '<div class="card picker">' + head + '<div class="login-grid"><form class="login-form" data-form="staff" novalidate>' +
     '<label class="fld"><span>College email</span><input class="in" type="email" name="email" id="lg-email" autocomplete="username" required placeholder="name@college.edu"></label>' +
     '<label class="fld"><span>Password</span><span class="pw"><input class="in" type="password" name="password" id="lg-pass" autocomplete="current-password" required><button type="button" class="btn sm ghost" data-act="pw-toggle" aria-label="Show password">Show</button></span></label>' +
     '<p class="lg-err" id="lg-err" role="alert">' + h(UI.login.err || '') + '</p>' +
-    '<button class="btn pri wide" type="submit">Sign in ' + ic('right') + '</button><p class="small faint">Staff sign in with an email and password because they can change records.</p></form>' +
+    '<button class="btn pri wide" type="submit">Sign in ' + ic('right') + '</button><p class="small faint">' + (role === 'mentor' ? 'Mentors are teachers who look after a group of students. They sign in with their usual college email.' : 'Staff sign in with an email and password because they can change records.') + '</p></form>' +
     '<div class="demo-creds"><b class="small">Demo logins</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts. Tap one to fill the form.</p>' +
-    accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span>' + (a.dept ? '<span>' + (a.role === 'hod' ? 'Head of ' : '') + a.dept + (a.classOf ? ' · class teacher of ' + secLabel(a.classOf) : '') + '</span>' : '') + '</span></button>'; }).join('') +
+    accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span>' + (role === 'mentor' ? '<span>Mentor of ' + a.mentorOf.map(function (g) { return secLabel(g.section) + ' (' + g.from + '–' + g.to + ')'; }).join(', ') + '</span>' : a.dept ? '<span>' + (a.role === 'hod' ? 'Head of ' : '') + a.dept + (a.classOf ? ' · class teacher of ' + secLabel(a.classOf) : '') + '</span>' : '') + '</span></button>'; }).join('') +
     '</div></div></div>';
 }
 function pinBoxes(name, disabled) {
@@ -2442,6 +2560,11 @@ function drawWalk() {
       ['Bell and inbox', 'Everything lands here with the time it was delivered, even if you missed the notification.', 'bell'],
       ['Subjects', 'Notes and question banks for Modules 1 to 5, plus assignments and projects. Save files for offline reading.', 'book'],
       ['Targets', 'Pick a target SGPA or CGPA and see the exam marks you need in each subject.', 'target']
+    ] : ME.role === 'mentor' ? [
+      ['Your mentees', 'Worst first, with attendance and internal marks side by side, and a weekly trend line.', 'users'],
+      ['Insights', 'Each student\'s page spells out what needs attention: low subjects, weak internals, a falling trend.', 'spark'],
+      ['Notes', 'Keep notes after every conversation. Staff can read them; students and parents can\'t.', 'pen'],
+      ['Flag it', 'Flag a student to their class teacher and the HOD. You see when they acknowledge and resolve it.', 'alert']
     ] : [
       ['Tap the seat', 'Everyone starts unmarked. Mark all present, tap the absentees, publish.', 'grid'],
       ['Upload once', 'Pick the subject and module, tick the sections. One file reaches all of them.', 'upload'],
@@ -2582,6 +2705,7 @@ function menuSheet() {
   return sheetHead(h(ME.role === 'parent' ? 'Parent of ' + me.name : me.name), isLearner() ? me.usn + ' · ' + secLabel(me.section) : ROLES[ME.role].name + (me.dept ? ' · ' + me.dept : '')) +
     (many ? '<div class="menu-tabs">' + tabs.slice(4).map(function (t) { return '<a class="menu-item" href="#/' + ME.role + '/' + t[0] + '">' + ic(t[2], 18) + '<span>' + t[1] + '</span></a>'; }).join('') + '</div><hr>' : '') +
     (isLearner() ? '<a class="menu-item" href="#/' + ME.role + '/inbox">' + ic('bell', 18) + '<span>Inbox</span></a>' + item('mute-open', 'settings', 'Notification settings') + item('account', 'lock', 'Account &amp; security') : '') +
+    (ME.role === 'teacher' && me.mentorOf ? item('switch-role', 'users', 'Switch to mentor view', ' data-role="mentor"') : '') + (ME.role === 'mentor' ? item('switch-role', 'grid', 'Switch to teacher view', ' data-role="teacher"') : '') +
     item('walk-open', 'phone', 'Setup guide') + item('theme', isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode') +
     (ME.role === 'student' ? '<a class="menu-item" href="tracker.html">' + ic('ext', 18) + '<span>Personal tracker</span></a>' : '') +
     item('credits', 'spark', 'Credits') + item('signout', 'out', 'Log out');
@@ -3230,7 +3354,9 @@ function tMyClass() {
   const list = DB.sectionStudents(sec).map(function (st) { const t = DB.tallyStudent(st); return { st: st, t: t, low: studentRows(st).filter(function (r) { return r.st === 'below'; }) }; }).sort(function (a, b) { return (a.t.pct || 0) - (b.t.pct || 0); });
   const risk = list.filter(function (x) { return x.t.pct < MINP || x.low.length; });
   const shown = UI.mFilter === 'all' ? list : risk;
+  const fl = DB.flagsVisible(me, 'teacher');
   return '<div class="page-h"><div><h1>My class · ' + secLabel(sec) + '</h1><p>Weekly attendance trend, worst first. The dotted line is ' + MINP + '%.</p></div></div>' +
+    (fl.length ? '<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>' + ic('alert', 18) + ' Flags from mentors</h2><span class="sp"></span><span class="small muted">The HOD sees these too</span></div>' + flagList(fl, 'handler', 'No open flags') + '</section>' : '') +
     '<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><div class="k">Students</div><div class="v">' + list.length + '</div></div><div class="card kpi"><div class="k">Need attention</div><div class="v" style="color:var(--bad-text)">' + risk.length + '</div><div class="s">below ' + MINP + '% overall or in a subject</div></div><div class="card kpi"><div class="k">Class average</div><div class="v">' + pctTxt(DB.sectionSummary(sec).pct) + '</div></div></div>' +
     '<section class="card"><div class="card-h"><div class="seg"><button class="' + (UI.mFilter !== 'all' ? 'on' : '') + '" data-act="mfilter" data-v="risk">Needs attention (' + risk.length + ')</button><button class="' + (UI.mFilter === 'all' ? 'on' : '') + '" data-act="mfilter" data-v="all">Everyone</button></div></div><div class="sess-list">' +
     (shown.map(function (x) { return '<button class="mentee" data-act="stu-sheet" data-usn="' + x.st.usn + '"><span class="avatar">' + h(initials(x.st.name)) + '</span><span style="min-width:0"><b>' + h(x.st.name) + '</b><div class="small faint">' + x.st.usn + (x.low.length ? ' · low in ' + x.low.map(function (r) { return r.s.short; }).join(', ') : '') + '</div></span><span class="row">' + spark(DB.weeklyPct(x.st)) + '<span class="pill ' + statusFor(x.t.pct, x.low.length ? 0 : 5) + ' num">' + pctTxt(x.t.pct) + '</span></span></button>'; }).join('') || '<div class="empty"><b>All clear</b></div>') + '</div></section>';
@@ -3240,7 +3366,128 @@ function studentSheet(usn) {
   return sheetHead(h(st.name), st.usn + ' · ' + secLabel(st.section)) +
     '<div class="row" style="margin-bottom:14px"><span class="bigval" style="font-size:36px">' + pctTxt(t.pct) + '</span><span class="muted small">overall · ' + t.att + ' of ' + t.held + ' classes</span></div>' +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss</th></tr></thead><tbody>' +
-    rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.bud < 0 ? '–' : r.bud) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.bud < 0 ? '–' : r.bud) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    staffExtras(st);
+}
+function staffExtras(st) {
+  const I = insightsOf(st), m = DB.mentorFor(st.usn);
+  return '<p class="small muted" style="margin-top:12px">Mentor: <b>' + h(m ? m.name : '–') + '</b> · internals so far <b>' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + ' / 50</b>' + (I.weak.length ? ' · weak in ' + I.weak.map(function (w) { return w.s.short; }).join(', ') : '') + '</p>' +
+    (I.notes.length ? '<h3 style="margin:14px 0 6px">Mentor notes</h3>' + I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('') : '') +
+    (I.flags.length ? '<h3 style="margin:14px 0 6px">Flags</h3>' + I.flags.map(function (f) { return flagCard(f, (ME.role === 'hod' || (ME.role === 'teacher' && meObj().classOf === st.section)) ? 'handler' : 'view'); }).join('') : '');
+}
+
+
+/* ---------- Mentor ---------- */
+const WEAK_CIE = 27.5; // internal marks below 55% of 50 count as weak
+function insightsOf(st) {
+  const t = DB.tallyStudent(st), rows = studentRows(st);
+  const marks = DB.sectionSubjects(st.section).map(function (s) { const m = DB.marksOf(st, s.id), c = cieEstimate(m, 'same'); return { s: s, m: m, cie: c.cie }; });
+  const known = marks.filter(function (x) { return x.cie !== null; });
+  const cieAvg = known.length ? known.reduce(function (a, x) { return a + x.cie; }, 0) / known.length : null;
+  const weak = known.filter(function (x) { return x.cie < WEAK_CIE; });
+  const low = rows.filter(function (r) { return r.st === 'below'; });
+  const w = DB.weeklyPct(st);
+  const recent = w.slice(-3), early = w.slice(0, -3);
+  const trend = recent.length && early.length ? recent.reduce(function (a, b) { return a + b; }, 0) / recent.length - early.reduce(function (a, b) { return a + b; }, 0) / early.length : 0;
+  const missedDays = Object.keys(t.days).filter(function (d) { return t.days[d].att === 0; }).length;
+  const flags = DB.flagsFor(st.usn), open = flags.filter(function (f) { return f.status !== 'resolved'; });
+  const attention = t.pct < MINP || low.length > 0 || weak.length > 0 || trend < -8;
+  return { t: t, rows: rows, marks: marks, cieAvg: cieAvg, weak: weak, low: low, weeks: w, trend: trend, missedDays: missedDays, flags: flags, open: open, notes: DB.mnotes(st.usn), attention: attention };
+}
+function insightLines(st, I) {
+  const L = [];
+  const who = firstName(st.name);
+  if (I.t.pct < MINP) L.push(['bad', 'Overall attendance is ' + pctTxt(I.t.pct) + ', below the ' + MINP + '% minimum.']);
+  I.low.forEach(function (r) { L.push(['bad', r.s.short + ' is at ' + pctTxt(r.pct) + '. ' + (r.bud >= 0 ? who + ' needs to attend the next ' + r.need + ' classes in a row.' : 'Even attending every class left, ' + who + ' can\'t reach ' + MINP + '%.')]); });
+  I.rows.filter(function (r) { return r.st === 'edge'; }).forEach(function (r) { L.push(['warn', 'Little room in ' + r.s.short + ': only ' + Math.max(0, r.bud) + ' more class' + (r.bud === 1 ? '' : 'es') + ' can be missed this semester.']); });
+  I.weak.forEach(function (x) { L.push(['warn', 'Weak internals in ' + x.s.short + ': ' + x.cie.toFixed(1) + ' / 50 so far' + (x.m.ia2 !== undefined && x.m.ia1 !== undefined ? ' (IA 1: ' + x.m.ia1 + ', IA 2: ' + x.m.ia2 + ')' : '') + '.']); });
+  if (I.trend < -5) L.push(['warn', 'Attendance has fallen ' + Math.abs(I.trend).toFixed(0) + ' points over the last 3 weeks.']);
+  else if (I.trend > 5) L.push(['ok', 'Attendance is up ' + I.trend.toFixed(0) + ' points over the last 3 weeks.']);
+  if (I.missedDays >= 2) L.push(['warn', 'Missed ' + I.missedDays + ' whole days in the last 8 weeks.']);
+  if (!L.length) L.push(['ok', 'Nothing to worry about: attendance and internals are both on track.']);
+  return L;
+}
+function sparkBig(vals) {
+  if (vals.length < 2) return '<p class="small faint">Not enough weeks yet.</p>';
+  const W = 520, H = 110, lo = 40, hi = 100, pad = 6;
+  const x = function (i) { return pad + i / (vals.length - 1) * (W - 2 * pad); }, y = function (v) { return pad + (H - 2 * pad) * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)); };
+  const pts = vals.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
+  return '<svg class="spark-big" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Weekly attendance: ' + vals.map(function (v) { return v.toFixed(0) + '%'; }).join(', ') + '"><line x1="0" x2="' + W + '" y1="' + y(MINP) + '" y2="' + y(MINP) + '"/><path d="M' + pts.join('L') + '"/>' + vals.map(function (v, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4"><title>Week ' + (i + 1) + ': ' + v.toFixed(0) + '%</title></circle>'; }).join('') + '</svg><div class="row small faint" style="justify-content:space-between"><span>8 weeks ago</span><span>dotted line: ' + MINP + '%</span><span>this week</span></div>';
+}
+function mMentees(R) {
+  if (R.arg) return mStudent(R.arg);
+  const me = meObj();
+  const list = DB.menteesOf(me.id).map(function (st) { return { st: st, I: insightsOf(st) }; }).sort(function (a, b) { return (b.I.open.length - a.I.open.length) || ((a.I.t.pct || 0) - (b.I.t.pct || 0)); });
+  const need = list.filter(function (x) { return x.I.attention || x.I.open.length; });
+  const flagged = list.filter(function (x) { return x.I.open.length; });
+  const f = UI.mFilter || 'risk';
+  const shown = f === 'all' ? list : f === 'flagged' ? flagged : need;
+  const avg = function (fn) { const v = list.map(fn).filter(function (x) { return x !== null; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; };
+  return '<div class="page-h"><div><h1>Your mentees</h1><p>' + me.mentorOf.map(function (g) { return secLabel(g.section) + ', rolls ' + g.from + '–' + g.to; }).join(' · ') + '. Worst first; flagged students on top.</p></div></div>' +
+    '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Mentees</div><div class="v">' + list.length + '</div><div class="s">average attendance ' + pctTxt(avg(function (x) { return x.I.t.pct; })) + '</div></div>' +
+    '<div class="card kpi"><div class="k">Below ' + MINP + '%</div><div class="v" style="color:var(--bad-text)">' + list.filter(function (x) { return x.I.t.pct < MINP || x.I.low.length; }).length + '</div><div class="s">overall or in a subject</div></div>' +
+    '<div class="card kpi"><div class="k">Weak internals</div><div class="v" style="color:var(--warn-text)">' + list.filter(function (x) { return x.I.weak.length; }).length + '</div><div class="s">below ' + WEAK_CIE + ' / 50 in a subject</div></div>' +
+    '<div class="card kpi"><div class="k">Open flags</div><div class="v">' + flagged.length + '</div><div class="s"><a href="#/mentor/flags">See all flags</a></div></div></div>' +
+    '<section class="card"><div class="card-h"><div class="seg wrap"><button class="' + (f === 'risk' ? 'on' : '') + '" data-act="mfilter" data-v="risk">Need attention (' + need.length + ')</button><button class="' + (f === 'flagged' ? 'on' : '') + '" data-act="mfilter" data-v="flagged">Flagged (' + flagged.length + ')</button><button class="' + (f === 'all' ? 'on' : '') + '" data-act="mfilter" data-v="all">Everyone (' + list.length + ')</button></div></div><div class="sess-list">' +
+    (shown.map(function (x) {
+      const I = x.I, st = x.st;
+      const chips = I.low.map(function (r) { return '<span class="pill below sm">' + h(r.s.short) + ' ' + pctTxt(r.pct, 0) + '</span>'; }).join('') + I.weak.map(function (w) { return '<span class="pill edge sm">' + h(w.s.short) + ' internals ' + w.cie.toFixed(0) + '/50</span>'; }).join('') + (I.trend < -8 ? '<span class="pill edge sm">trend ↓' + Math.abs(I.trend).toFixed(0) + '</span>' : '');
+      return '<a class="mentee" href="#/mentor/mentees/' + st.usn + '"><span class="avatar">' + h(initials(st.name)) + '</span><span style="min-width:0"><b>' + h(st.name) + (I.open.length ? ' <span class="pill below sm">' + ic('alert', 11) + 'Flagged</span>' : '') + '</b><div class="small faint">' + st.usn + ' · ' + secLabel(st.section) + (I.notes.length ? ' · ' + I.notes.length + ' note' + (I.notes.length > 1 ? 's' : '') : '') + '</div>' + (chips ? '<div class="row wrapr" style="gap:4px;margin-top:4px">' + chips + '</div>' : '') + '</span>' +
+        '<span class="m-stats">' + spark(I.weeks) + '<span class="m-num"><span class="pill ' + statusFor(I.t.pct, I.low.length ? 0 : 5) + ' num">' + pctTxt(I.t.pct) + '</span><span class="small faint num">CIE ' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + '/50</span></span></span></a>';
+    }).join('') || '<div class="empty"><b>All clear</b>No mentees in this list.</div>') + '</div></section>';
+}
+function mStudent(usn) {
+  const me = meObj(), st = DB.student(usn);
+  if (!st || !DB.menteesOf(me.id).some(function (x) { return x.usn === st.usn; })) return '<div class="empty"><b>Not one of your mentees</b><a href="#/mentor/mentees">Back to mentees</a></div>';
+  const I = insightsOf(st), ct = DB.classTeacherOf(st.section), hod = DB.hodOf(st.dept);
+  const att = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss</th></tr></thead><tbody>' +
+    I.rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.st === 'below' ? '<span class="bad-t small">attend ' + r.need + '</span>' : Math.max(0, r.bud)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  const cell = function (v, max) { return v === undefined || v === null || v === '' ? '<td class="r faint small">–</td>' : '<td class="r num">' + v + '<span class="faint small">/' + max + '</span></td>'; };
+  const mk = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">IA 1</th><th class="r">IA 2</th><th class="r">Asg</th><th class="r">CIE</th></tr></thead><tbody>' +
+    I.marks.map(function (x) { const weak = x.cie !== null && x.cie < WEAK_CIE; return '<tr><td><span class="row"><span class="dot" style="background:' + sc(x.s.id) + '"></span>' + h(x.s.short) + '</span></td>' + cell(x.m.ia1, 25) + cell(x.m.ia2, 25) + cell(x.m.asg, 10) + '<td class="r"><span class="pill ' + (x.cie === null ? '' : weak ? 'edge' : 'ok') + ' num">' + (x.cie === null ? '–' : x.cie.toFixed(1)) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+  const notes = I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('');
+  const prevS = DB.prevSems(st);
+  return '<div class="page-h"><div><a href="#/mentor/mentees" class="small">' + ic('left', 13) + ' All mentees</a><h1 class="row" style="gap:12px"><span class="avatar" style="width:46px;height:46px;font-size:16px">' + h(initials(st.name)) + '</span>' + h(st.name) + '</h1><p>' + st.usn + ' · ' + secLabel(st.section) + ' · class teacher ' + h(ct ? ct.name : '–') + '</p></div></div>' +
+    '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Attendance</div><div class="v" style="color:' + (I.t.pct < MINP ? 'var(--bad-text)' : 'inherit') + '">' + pctTxt(I.t.pct) + '</div><div class="s">' + I.t.att + ' of ' + I.t.held + ' classes</div></div>' +
+    '<div class="card kpi"><div class="k">Internals so far</div><div class="v">' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + '<small style="font-size:16px" class="faint"> / 50</small></div><div class="s">average across subjects</div></div>' +
+    '<div class="card kpi"><div class="k">Subjects below ' + MINP + '%</div><div class="v">' + I.low.length + '</div><div class="s">' + (I.low.map(function (r) { return r.s.short; }).join(', ') || 'none') + '</div></div>' +
+    '<div class="card kpi"><div class="k">Last SGPA</div><div class="v">' + (prevS.length ? prevS[prevS.length - 1].sgpa.toFixed(2) : '–') + '</div><div class="s">' + (prevS.length ? 'semester ' + prevS[prevS.length - 1].sem : 'no results yet') + '</div></div></div>' +
+    '<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>' + ic('spark', 18) + ' Insights</h2></div><ul class="insights">' + insightLines(st, I).map(function (l) { return '<li class="' + l[0] + '">' + h(l[1]) + '</li>'; }).join('') + '</ul></section>' +
+    '<div class="grid g2"><section class="card"><div class="card-h"><h2>Attendance</h2></div>' + att + '<h3 style="margin:16px 0 6px">Weekly trend</h3>' + sparkBig(I.weeks) + '</section>' +
+    '<section class="card"><div class="card-h"><h2>Internal performance</h2></div>' + mk + '<p class="small faint" style="margin-top:8px">CIE is out of 50: IA tests (25) + assignment (10) + project or lab (15). Pending parts are assumed at the same rate. Below ' + WEAK_CIE + ' counts as weak.</p></section></div>' +
+    '<div class="grid g2" style="margin-top:16px"><section class="card"><div class="card-h"><h2>' + ic('pen', 18) + ' Notes</h2><span class="sp"></span><span class="small muted">Staff only</span></div>' +
+    '<textarea class="in" id="mnote-txt" rows="3" placeholder="e.g. Spoke to them after class; will attend the extra lab on Saturday"></textarea><div class="row" style="margin-top:8px"><span class="small faint">Visible to you, the class teacher and the HOD. Never to the student or parents.</span><span class="sp"></span><button class="btn pri sm" data-act="mnote-add" data-usn="' + st.usn + '">Save note</button></div>' +
+    '<div style="margin-top:10px">' + (notes || '<p class="small faint">No notes yet.</p>') + '</div></section>' +
+    '<section class="card"><div class="card-h"><h2>' + ic('alert', 18) + ' Flag to class teacher &amp; HOD</h2></div>' +
+    '<div class="row wrapr"><label class="fld" style="flex:1;min-width:160px"><span>About</span><select class="in" id="flag-cat">' + Object.keys(DB.FLAG_CATS).map(function (k) { return '<option value="' + k + '"' + ((I.low.length && k === 'attendance') || (!I.low.length && I.weak.length && k === 'marks') ? ' selected' : '') + '>' + DB.FLAG_CATS[k] + '</option>'; }).join('') + '</select></label>' +
+    '<div class="fld"><span>How serious?</span><div class="seg"><label class="radio"><input type="radio" name="flag-level" value="concern" checked><span>Concern</span></label><label class="radio"><input type="radio" name="flag-level" value="urgent"><span>Urgent</span></label></div></div></div>' +
+    '<textarea class="in" id="flag-txt" rows="3" style="margin-top:10px" placeholder="What is happening, and what you would like them to do"></textarea>' +
+    '<div class="row" style="margin-top:8px"><span class="small faint">Goes to ' + h([ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and ')) + '.</span><span class="sp"></span><button class="btn pri sm" data-act="flag-send" data-usn="' + st.usn + '">' + ic('alert', 14) + 'Send flag</button></div>' +
+    (I.flags.length ? '<h3 style="margin:16px 0 8px">Flags on ' + h(firstName(st.name)) + '</h3>' + I.flags.map(function (f) { return flagCard(f, 'mentor'); }).join('') : '') + '</section></div>';
+}
+const FLAG_STATUS = { open: ['Open', 'below'], ack: ['Acknowledged', 'edge'], resolved: ['Resolved', 'ok'] };
+function flagCard(f, mode) {
+  const st = DB.student(f.usn), by = DB.staff(f.by), stat = FLAG_STATUS[f.status];
+  const link = mode === 'mentor' ? '<a href="#/mentor/mentees/' + st.usn + '"><b>' + h(st.name) + '</b></a>' : '<button class="linkbtn" data-act="stu-sheet" data-usn="' + st.usn + '"><b>' + h(st.name) + '</b></button>';
+  const actions = mode === 'handler'
+    ? '<div class="flag-reply"><input class="in sm" id="fr-' + f.id + '" placeholder="Reply to ' + h(firstName(by.name)) + ' (optional)"><span class="row wrapr" style="gap:6px">' + (f.status === 'open' ? '<button class="btn sm" data-act="flag-upd" data-id="' + f.id + '" data-status="ack">Acknowledge</button>' : '') + (f.status !== 'resolved' ? '<button class="btn sm good" data-act="flag-upd" data-id="' + f.id + '" data-status="resolved">' + ic('check', 13) + 'Resolve</button>' : '<button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="open">Reopen</button>') + '<button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="">Reply</button></span></div>'
+    : (mode === 'mentor' && f.status !== 'resolved' ? '<div class="flag-reply"><input class="in sm" id="fr-' + f.id + '" placeholder="Add a follow-up"><button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="">Send</button></div>' : '');
+  return '<article class="flag ' + f.level + ' st-' + f.status + '" id="flag-' + f.id + '"><div class="flag-h">' + link + '<span class="small faint">' + st.usn + ' · ' + secLabel(st.section) + '</span><span class="sp"></span><span class="pill sm">' + DB.FLAG_CATS[f.cat] + '</span>' + (f.level === 'urgent' ? '<span class="pill below sm">Urgent</span>' : '') + '<span class="pill ' + stat[1] + ' sm">' + stat[0] + '</span></div>' +
+    '<p>' + h(f.text) + '</p><div class="small faint">Flagged by ' + h(by.name) + ' (mentor) · ' + stWhen(f.at) + '</div>' +
+    (f.updates.length ? '<div class="flag-thread">' + f.updates.map(function (u) { const w = DB.staff(u.by); return '<div><b>' + h(w ? w.name : u.by) + '</b> <span class="small faint">' + stWhen(u.at) + (u.status && u.status !== 'open' ? ' · marked ' + FLAG_STATUS[u.status][0].toLowerCase() : '') + '</span>' + (u.text ? '<div>' + h(u.text) + '</div>' : '') + '</div>'; }).join('') + '</div>' : '') + actions + '</article>';
+}
+function flagList(list, mode, empty) {
+  const active = list.filter(function (f) { return f.status !== 'resolved'; }), done = list.filter(function (f) { return f.status === 'resolved'; });
+  return (active.length ? active.map(function (f) { return flagCard(f, mode); }).join('') : '<div class="empty"><b>' + empty + '</b></div>') +
+    (done.length ? '<details class="scheme" style="margin-top:12px"><summary>Resolved (' + done.length + ')</summary><div style="margin-top:10px">' + done.map(function (f) { return flagCard(f, mode); }).join('') + '</div></details>' : '');
+}
+function mFlags() {
+  const me = meObj(), list = DB.flagsVisible(me, 'mentor');
+  return '<div class="page-h"><div><h1>Flags you raised</h1><p>Each flag goes to the student\'s class teacher and the HOD. You can see when they acknowledge and resolve it.</p></div></div><section class="card">' + flagList(list, 'mentor', 'No open flags') + '</section>';
+}
+function hFlags() {
+  const me = meObj(), list = DB.flagsVisible(me, 'hod');
+  return '<div class="page-h"><div><h1>Flags from mentors</h1><p>Students in ' + me.dept + ' flagged by their mentors. The class teacher sees these too.</p></div></div><section class="card">' + flagList(list, 'handler', 'No open flags in the department') + '</section>';
 }
 
 /* ---------- HOD ---------- */
@@ -3271,7 +3518,7 @@ function hOverview() {
     '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Department attendance</div><div class="v">' + pctTxt(all.pct) + '</div><div class="s">minimum ' + MINP + '%</div></div>' +
     '<div class="card kpi"><div class="k">Students below ' + MINP + '%</div><div class="v" style="color:var(--bad-text)">' + all.below + '</div><div class="s">of ' + all.n + '</div></div>' +
     '<div class="card kpi"><div class="k">Attendance taken today</div><div class="v">' + taken + ' / ' + total + '</div><div class="s">classes</div></div>' +
-    '<div class="card kpi"><div class="k">Timetables waiting</div><div class="v">' + DB.timetables().filter(function (t) { return t.status === 'pending' && SEC[t.section].dept === dept; }).length + '</div><div class="s"><a href="#/hod/timetable">Timetables</a></div></div></div>' +
+    '<div class="card kpi"><div class="k">Open flags from mentors</div><div class="v" style="color:var(--warn-text)">' + DB.flagsVisible(me, 'hod').filter(function (f) { return f.status === 'open'; }).length + '</div><div class="s"><a href="#/hod/flags">See flags</a></div></div></div>' +
     '<div class="stack">' + grids + '</div>';
 }
 function heatSheet(sec, sid) {
@@ -3439,7 +3686,8 @@ const TEACH_VIEWS = { classes: tClasses, library: tLibrary, announce: tAnnounce,
 const VIEWS = {
   student: STUDENT_VIEWS, parent: STUDENT_VIEWS,
   teacher: TEACH_VIEWS,
-  hod: Object.assign({ overview: hOverview, teachers: hTeachers, timetable: hTimetable }, TEACH_VIEWS),
+  mentor: { mentees: mMentees, flags: mFlags },
+  hod: Object.assign({ overview: hOverview, flags: hFlags, teachers: hTeachers, timetable: hTimetable }, TEACH_VIEWS),
   principal: { college: pCollege, announce: tAnnounce, approvals: pApprovals, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Recent actions across the college (this browser).</p></div></div>' + activityList(DB.audit()); } },
   admin: { records: aRecords, breaks: aBreaks, acal: aCalendar, staff: aStaff, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Everything changed in this demo, newest first.</p></div></div>' + activityList(DB.audit()); } }
 };
@@ -3581,6 +3829,23 @@ document.addEventListener('click', function (e) {
     }
     case 'mfilter': UI.mFilter = el.dataset.v; render(); break;
     case 'stu-sheet': openSheet(studentSheet(el.dataset.usn)); break;
+    /* mentor */
+    case 'switch-role': closeSheet(); ME.role = el.dataset.role; lsSet(LS_SESSION, JSON.stringify(ME)); UI.mFilter = 'risk'; go('#/' + ME.role); window.scrollTo(0, 0); toast(ME.role === 'mentor' ? 'Mentor view' : 'Teacher view'); break;
+    case 'mnote-add': { const t = $('#mnote-txt').value.trim(); if (!t) { toast('Write the note first'); break; } DB.addMNote(el.dataset.usn, t, ME.id); toast('Note saved'); rerenderKeepFocus('#mnote-txt'); break; }
+    case 'flag-send': {
+      const t = $('#flag-txt').value.trim(); if (!t) { toast('Say what the flag is about'); $('#flag-txt').focus(); break; }
+      const lvl = ($('input[name=flag-level]:checked') || {}).value || 'concern', st = DB.student(el.dataset.usn);
+      DB.addFlag({ usn: st.usn, cat: $('#flag-cat').value, level: lvl, text: t }, ME.id);
+      const ct = DB.classTeacherOf(st.section), hod = DB.hodOf(st.dept);
+      toast('Flag sent to ' + [ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and ')); render(); break;
+    }
+    case 'flag-upd': {
+      const inp = $('#fr-' + el.dataset.id), t = inp ? inp.value.trim() : '', status = el.dataset.status;
+      if (!status && !t) { toast('Write a reply first'); if (inp) inp.focus(); break; }
+      DB.updateFlag(el.dataset.id, status, t, ME.id);
+      toast(status === 'resolved' ? 'Flag resolved. The mentor can see it.' : status === 'ack' ? 'Acknowledged. The mentor can see it.' : status === 'open' ? 'Flag reopened' : 'Reply sent');
+      closeSheet(); render(); break;
+    }
     /* HOD */
     case 'heat': openSheet(heatSheet(el.dataset.sec, el.dataset.sid || null)); break;
     case 'dl-def': { const D = UI.defaulters; download('below-' + MINP + '-' + D.title.replace(/\W+/g, '-').toLowerCase() + '.csv', csv([['USN', 'Name', 'Attendance %', 'Attend next to recover']].concat(D.list.map(function (x) { return [x.st.usn, x.st.name, x.pct.toFixed(1), x.need]; })))); break; }
@@ -3612,8 +3877,9 @@ document.addEventListener('submit', function (e) {
   if (kind === 'staff') {
     const acct = DB.staffLogin(f.email.value, f.password.value);
     if (!f.email.value.trim() || !f.password.value) { $('#lg-err').textContent = 'Enter your email and password.'; return; }
-    if (!acct || acct.role !== L.role) { $('#lg-err').textContent = acct ? 'That is a ' + ROLES[acct.role].name + ' account. Pick ' + ROLES[acct.role].name + ' above.' : 'That email and password don\'t match.'; f.password.value = ''; f.password.focus(); return; }
-    toast('Signed in as ' + acct.name); signIn({ role: acct.role, id: acct.id });
+    const fits = acct && (L.role === 'mentor' ? !!acct.mentorOf : acct.role === L.role);
+    if (!fits) { $('#lg-err').textContent = acct ? (L.role === 'mentor' ? 'This account has no mentor group.' : 'That is a ' + ROLES[acct.role].name + ' account. Pick ' + ROLES[acct.role].name + ' above.') : 'That email and password don\'t match.'; f.password.value = ''; f.password.focus(); return; }
+    toast('Signed in as ' + acct.name + (L.role === 'mentor' ? ' (mentor)' : '')); signIn({ role: L.role === 'mentor' ? 'mentor' : acct.role, id: acct.id });
   } else if (kind === 'usn') {
     const v = f.usn.value.trim().toUpperCase(); L.typed = v;
     if (!v) return loginErr('Enter a USN.');

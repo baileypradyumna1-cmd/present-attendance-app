@@ -121,6 +121,7 @@ const ROLES = {
   student: { name: 'Student', glyph: 'book', color: 'linear-gradient(135deg,#2240c0,#6a3fd6)', blurb: 'Your day, bunk runway, notes, marks and targets.' },
   parent: { name: 'Parent', glyph: 'heart', color: 'linear-gradient(135deg,#d55181,#eb6834)', blurb: 'Everything your ward sees, with your own PIN.' },
   teacher: { name: 'Teacher', glyph: 'grid', color: 'linear-gradient(135deg,#0e8ab8,#14895c)', blurb: 'Tap-the-seat attendance, uploads and announcements.' },
+  mentor: { name: 'Mentor', glyph: 'users', color: 'linear-gradient(135deg,#c98500,#eb6834)', blurb: 'Insights on your mentees, notes, and flags to the class teacher and HOD.' },
   hod: { name: 'HOD', glyph: 'shield', color: 'linear-gradient(135deg,#6250d6,#2a78d6)', blurb: 'Department heatmap, teachers and timetables.' },
   principal: { name: 'Principal', glyph: 'building', color: 'linear-gradient(135deg,#0e1a2e,#44536a)', blurb: 'The whole college at a glance.' },
   admin: { name: 'College admin', glyph: 'settings', color: 'linear-gradient(135deg,#8a8f2a,#c98500)', blurb: 'Records, PINs, break times and the calendar.' }
@@ -129,8 +130,9 @@ function tabsFor(role) {
   const me = meObj();
   if (role === 'student' || role === 'parent') return [['home', 'Home', 'home'], ['subjects', 'Subjects', 'book'], ['attendance', 'Attendance', 'check'], ['marks', 'Marks', 'star'], ['targets', 'Targets', 'target'], ['news', 'Announcements', 'megaphone'], ['calendar', 'Calendar', 'cal']];
   const t = [['classes', 'Classes', 'grid'], ['library', 'Uploads', 'upload'], ['announce', 'Announce', 'megaphone'], ['marks', 'Marks', 'pen']];
+  if (role === 'mentor') return [['mentees', 'Mentees', 'users'], ['flags', 'Flags', 'alert']];
   if (role === 'teacher') { if (me && me.classOf) t.push(['myclass', 'My class', 'users']); t.push(['setup', 'My subjects', 'settings']); return t; }
-  if (role === 'hod') return [['overview', 'Department', 'shield']].concat(t).concat([['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]);
+  if (role === 'hod') return [['overview', 'Department', 'shield'], ['flags', 'Flags', 'alert']].concat(t).concat([['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]);
   if (role === 'principal') return [['college', 'College', 'building'], ['announce', 'Announce', 'megaphone'], ['approvals', 'Approvals', 'inbox'], ['activity', 'Activity', 'list']];
   if (role === 'admin') return [['records', 'Students & PINs', 'users'], ['breaks', 'Break times', 'clock'], ['acal', 'Calendar', 'cal'], ['staff', 'Staff', 'shield'], ['activity', 'Activity', 'list']];
   return [];
@@ -144,7 +146,13 @@ function meObj() {
   if (ME.role === 'student' || ME.role === 'parent') return DB.student(ME.usn);
   return DB.staff(ME.id);
 }
-function userKey() { return !ME ? '' : ME.role === 'student' ? 'S:' + ME.usn : ME.role === 'parent' ? 'P:' + ME.usn : ME.id; }
+function userKey() { return !ME ? '' : ME.role === 'student' ? 'S:' + ME.usn : ME.role === 'parent' ? 'P:' + ME.usn : ME.role === 'mentor' ? 'M:' + ME.id : ME.id; }
+/* open flags waiting for this person (mentor: their own unresolved flags) */
+function openFlagCount() {
+  if (!ME || isLearner()) return 0;
+  const me = meObj(), role = ME.role === 'teacher' ? 'teacher' : ME.role;
+  return DB.flagsVisible(me, role).filter(function (f) { return ME.role === 'mentor' ? f.status !== 'resolved' : f.status === 'open'; }).length;
+}
 function isLearner() { return ME && (ME.role === 'student' || ME.role === 'parent'); }
 function signIn(o) {
   ME = Object.assign(o, { exp: Date.now() + 90 * 864e5 }); // each device stays signed in for 90 days
@@ -181,6 +189,8 @@ function header(R) {
   const mobileTabs = many ? tabs.slice(0, 4) : tabs;
   const who = isLearner() ? (ME.role === 'parent' ? 'Parent of ' + me.name : me.name) : me.name;
   const sub = isLearner() ? me.usn + ' · ' + secLabel(me.section) : (me.title || roleDef.name + (me.dept ? ' · ' + me.dept : ''));
+  const fc = openFlagCount();
+  const tabLabel = function (t, short) { const lbl = short ? t[1].split(' ')[0] : t[1]; return lbl + ((t[0] === 'flags' || (t[0] === 'myclass' && ME.role === 'teacher')) && fc ? ' <span class="tab-badge">' + fc + '</span>' : ''); };
   return '<div class="demo-strip">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</div>' +
     (IS_IOS && !STANDALONE && isLearner() ? '<div class="ios-strip">' + ic('phone', 14) + ' Open Present from your Home Screen to get notifications. <button data-act="walk-open" data-step="1">How?</button></div>' : '') +
     '<header class="top"><div class="wrap top-in">' +
@@ -191,10 +201,10 @@ function header(R) {
     '<button class="btn icon ghost hide-m" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button>' +
     '<button class="who" data-act="menu" aria-label="Menu"><span class="avatar">' + h(initials(me.name)) + '</span><span class="who-t"><b>' + h(who) + '</b><span>' + h(sub) + '</span></span>' + ic('menu') + '</button>' +
     '</div><nav class="wrap tabs desk" aria-label="Sections">' +
-    tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + t[1] + '</a>'; }).join('') +
+    tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + tabLabel(t) + '</a>'; }).join('') +
     '</nav></header>' +
     '<nav class="mob-nav" aria-label="Sections">' +
-    mobileTabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 18) + '<span>' + t[1].split(' ')[0] + '</span></a>'; }).join('') +
+    mobileTabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 18) + '<span>' + tabLabel(t, true) + '</span></a>'; }).join('') +
     (many ? '<button data-act="more" class="' + (mobileTabs.some(function (t) { return t[0] === R.tab; }) ? '' : 'on') + '">' + ic('menu', 18) + '<span>More</span></button>' : '') +
     '</nav>';
 }
@@ -240,7 +250,7 @@ function after(R) {
 function landing() {
   let ticks = '';
   for (let i = 0; i < 60; i++) ticks += '<i class="' + (DB.hash('t' + i) < 0.12 ? 'a' : '') + '" style="animation-delay:' + (i * 0.05).toFixed(2) + 's"></i>';
-  const roles = ['student', 'parent', 'teacher', 'hod', 'principal'].map(function (k) {
+  const roles = ['student', 'parent', 'teacher', 'mentor', 'hod', 'principal'].map(function (k) {
     const r = ROLES[k];
     return '<button class="role ' + (UI.login && UI.login.role === k ? 'sel' : '') + '" data-act="pick" data-role="' + k + '"><div class="glyph" style="background:' + r.color + '">' + ic(r.glyph, 22) + '</div><span class="go">' + ic('right') + '</span><h3>' + r.name + '</h3><p>' + r.blurb + '</p></button>';
   }).join('');
@@ -311,14 +321,14 @@ function loginCard() {
     }).join('');
     return '<div class="card picker">' + head + '<div class="login-grid">' + form + '<div class="demo-creds"><b class="small">Demo ' + (role === 'parent' ? 'wards' : 'students') + '</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts. Set-up ones use PIN <b class="mono">' + DB.DEMO_PIN + '</b>; "new" ones let you try the first-time flow.</p>' + list + '</div></div></div>';
   }
-  const accts = DB.STAFF.filter(function (s) { return s.role === role; });
+  const accts = DB.STAFF.filter(function (s) { return role === 'mentor' ? !!s.mentorOf : s.role === role; });
   return '<div class="card picker">' + head + '<div class="login-grid"><form class="login-form" data-form="staff" novalidate>' +
     '<label class="fld"><span>College email</span><input class="in" type="email" name="email" id="lg-email" autocomplete="username" required placeholder="name@college.edu"></label>' +
     '<label class="fld"><span>Password</span><span class="pw"><input class="in" type="password" name="password" id="lg-pass" autocomplete="current-password" required><button type="button" class="btn sm ghost" data-act="pw-toggle" aria-label="Show password">Show</button></span></label>' +
     '<p class="lg-err" id="lg-err" role="alert">' + h(UI.login.err || '') + '</p>' +
-    '<button class="btn pri wide" type="submit">Sign in ' + ic('right') + '</button><p class="small faint">Staff sign in with an email and password because they can change records.</p></form>' +
+    '<button class="btn pri wide" type="submit">Sign in ' + ic('right') + '</button><p class="small faint">' + (role === 'mentor' ? 'Mentors are teachers who look after a group of students. They sign in with their usual college email.' : 'Staff sign in with an email and password because they can change records.') + '</p></form>' +
     '<div class="demo-creds"><b class="small">Demo logins</b><p class="small faint" style="margin:2px 0 10px">Made-up accounts. Tap one to fill the form.</p>' +
-    accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span>' + (a.dept ? '<span>' + (a.role === 'hod' ? 'Head of ' : '') + a.dept + (a.classOf ? ' · class teacher of ' + secLabel(a.classOf) : '') + '</span>' : '') + '</span></button>'; }).join('') +
+    accts.map(function (a) { return '<button type="button" class="acct" data-act="fill-login" data-email="' + h(a.email) + '" data-pass="' + h(a.password) + '"><span class="avatar">' + h(initials(a.name)) + '</span><span><b>' + h(a.name) + '</b><span class="mono">' + h(a.email) + '</span><span class="mono">Password: ' + h(a.password) + '</span>' + (role === 'mentor' ? '<span>Mentor of ' + a.mentorOf.map(function (g) { return secLabel(g.section) + ' (' + g.from + '–' + g.to + ')'; }).join(', ') + '</span>' : a.dept ? '<span>' + (a.role === 'hod' ? 'Head of ' : '') + a.dept + (a.classOf ? ' · class teacher of ' + secLabel(a.classOf) : '') + '</span>' : '') + '</span></button>'; }).join('') +
     '</div></div></div>';
 }
 function pinBoxes(name, disabled) {
@@ -381,6 +391,11 @@ function drawWalk() {
       ['Bell and inbox', 'Everything lands here with the time it was delivered, even if you missed the notification.', 'bell'],
       ['Subjects', 'Notes and question banks for Modules 1 to 5, plus assignments and projects. Save files for offline reading.', 'book'],
       ['Targets', 'Pick a target SGPA or CGPA and see the exam marks you need in each subject.', 'target']
+    ] : ME.role === 'mentor' ? [
+      ['Your mentees', 'Worst first, with attendance and internal marks side by side, and a weekly trend line.', 'users'],
+      ['Insights', 'Each student\'s page spells out what needs attention: low subjects, weak internals, a falling trend.', 'spark'],
+      ['Notes', 'Keep notes after every conversation. Staff can read them; students and parents can\'t.', 'pen'],
+      ['Flag it', 'Flag a student to their class teacher and the HOD. You see when they acknowledge and resolve it.', 'alert']
     ] : [
       ['Tap the seat', 'Everyone starts unmarked. Mark all present, tap the absentees, publish.', 'grid'],
       ['Upload once', 'Pick the subject and module, tick the sections. One file reaches all of them.', 'upload'],
@@ -521,6 +536,7 @@ function menuSheet() {
   return sheetHead(h(ME.role === 'parent' ? 'Parent of ' + me.name : me.name), isLearner() ? me.usn + ' · ' + secLabel(me.section) : ROLES[ME.role].name + (me.dept ? ' · ' + me.dept : '')) +
     (many ? '<div class="menu-tabs">' + tabs.slice(4).map(function (t) { return '<a class="menu-item" href="#/' + ME.role + '/' + t[0] + '">' + ic(t[2], 18) + '<span>' + t[1] + '</span></a>'; }).join('') + '</div><hr>' : '') +
     (isLearner() ? '<a class="menu-item" href="#/' + ME.role + '/inbox">' + ic('bell', 18) + '<span>Inbox</span></a>' + item('mute-open', 'settings', 'Notification settings') + item('account', 'lock', 'Account &amp; security') : '') +
+    (ME.role === 'teacher' && me.mentorOf ? item('switch-role', 'users', 'Switch to mentor view', ' data-role="mentor"') : '') + (ME.role === 'mentor' ? item('switch-role', 'grid', 'Switch to teacher view', ' data-role="teacher"') : '') +
     item('walk-open', 'phone', 'Setup guide') + item('theme', isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode') +
     (ME.role === 'student' ? '<a class="menu-item" href="tracker.html">' + ic('ext', 18) + '<span>Personal tracker</span></a>' : '') +
     item('credits', 'spark', 'Credits') + item('signout', 'out', 'Log out');

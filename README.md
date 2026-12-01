@@ -16,6 +16,7 @@ Open the site, pick a role on the home page and sign in with one of the demo acc
 | Student | USN + 4-digit PIN. Set-up accounts use PIN **1234**; accounts marked "new" let you try the first-time flow (set a PIN and a hint) |
 | Parent | Ward's USN + a separate parent PIN (demo **1234**) |
 | Teacher | e.g. `neha.kulkarni@dit.demo` / `Teacher@123` (class teacher of CSE 5A) |
+| Mentor | the same teacher accounts, picked under **Mentor** (e.g. `kavya.shetty@dit.demo` / `Teacher@123`); a teacher can also switch from the menu |
 | HOD | `hod.cse@dit.demo` or `hod.ece@dit.demo` / `Hod@123` |
 | Principal | `principal@dit.demo` / `Principal@123` |
 | College admin | `admin@dit.demo` / `Admin@123` (link under the role cards) |
@@ -28,7 +29,8 @@ The **clock** at the top changes the time of day, so you can show the live timel
 - **Notifications**: absences are batched at the end of each break (10:25, 1:15) and the end of the day; announcements and everything else arrive at once. Study material and assignments can be muted; attendance and urgent announcements can't. On a phone with notifications allowed, the demo shows real notifications when something is delivered.
 - **PINs**: 5 wrong tries lock for 15 minutes; the hint shows only after a wrong try and can't contain the PIN; only the college admin can reset a PIN; each side sees when and where the other account was set up; devices stay signed in for 90 days.
 - **Teachers**: pick their subjects and sections on first sign-in (HOD can correct), tap-the-seat attendance (corrections until the day's last batch), uploads to any of their sections at once (replace updates all), assignments with due dates (reminders at 6 PM the day before and 8 AM on the day), marks entry, announcements to their own sections, "Seen by" counts, and a **My class** view for class teachers.
-- **HOD**: department heatmap, teachers' subject lists, timetable changes sent to the Principal, plus everything a teacher has.
+- **Mentors** (each teacher looks after 30 students outside their own class): mentees worst first with attendance, internal marks and a weekly trend; a page per student with plain-language insights, attendance and internal performance tables, staff-only notes, and **flags** to the student's class teacher and the HOD. The class teacher (in *My class*) and the HOD (in *Flags*) can acknowledge, reply and resolve; the mentor sees every step.
+- **HOD**: department heatmap, flags from mentors, teachers' subject lists, timetable changes sent to the Principal, plus everything a teacher has.
 - **Principal**: college heatmap by branch, semester and section, announcements to anyone, timetable approvals, activity.
 - **College admin**: students and PIN resets, Excel/CSV import (Aadhaar, address and parent details are dropped automatically), break and batch times per weekday, academic calendar.
 - **Setup guide**: runs on the first sign-in on each device (iPhone or Android steps for Add to Home Screen, turning on notifications, PIN, a quick tour). Later sign-ins ask "Show the setup guide?". Replay it from the menu.

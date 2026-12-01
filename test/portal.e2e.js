@@ -154,6 +154,62 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await shot(p, '26-inbox-after', true);
   await signOut(p);
 
+  // Mentor: insights, notes, flags to the class teacher and HOD
+  await p.click('.role[data-role=mentor]');
+  ok(await p.locator('.demo-creds .acct').count() === 8, 'mentor sign-in lists the 8 teacher-mentors');
+  await p.fill('#lg-email', 'kavya.shetty@dit.demo'); await p.fill('#lg-pass', 'Teacher@123'); await p.click('.login-form button[type=submit]'); await p.waitForTimeout(500);
+  ok(await p.locator('.walk').count() === 1, 'mentor first sign-in opens the guide');
+  await skipWalk(p);
+  ok(/mentor\/mentees|#\/mentor$/.test(await p.evaluate(() => location.hash)), 'mentor lands on mentees');
+  await shot(p, '27-mentor-list', true);
+  const flaggedRow = p.locator('.mentee').filter({ hasText: 'Flagged' }).first();
+  ok(await flaggedRow.count() === 1, 'seeded flag shows on the mentee list');
+  await p.click('[data-act=mfilter][data-v=all]'); await p.waitForTimeout(150);
+  ok(await p.locator('.mentee').count() === 30, 'mentor sees 30 mentees');
+  await p.click('[data-act=mfilter][data-v=risk]'); await p.waitForTimeout(150);
+  const target = p.locator('.mentee').filter({ hasNotText: 'Flagged' }).first();
+  const tname = (await target.locator('b').first().innerText()).trim();
+  await target.click(); await p.waitForTimeout(300);
+  ok(await p.locator('.insights li').count() > 0, 'student page shows insights');
+  ok(/Internal performance/.test(await p.locator('main').innerText()), 'student page shows internal marks');
+  await p.fill('#mnote-txt', 'Met after class; agreed to attend the Saturday lab.'); await p.click('[data-act=mnote-add]'); await p.waitForTimeout(200);
+  ok(/agreed to attend the Saturday lab/.test(await p.locator('main').innerText()), 'mentor note saved');
+  await p.fill('#flag-txt', 'Missing first-period classes again. Please speak to the parents.'); await p.check('input[name=flag-level][value=urgent]', { force: true });
+  await p.click('[data-act=flag-send]'); await p.waitForTimeout(300);
+  ok(/Flag sent to/.test(await p.locator('#toast').innerText()), 'flag sent to class teacher and HOD');
+  await shot(p, '28-mentor-student', true);
+  const flagUsn = await p.evaluate(() => DB.flagsAll()[0].usn);
+  const ctEmail = await p.evaluate(u => DB.classTeacherOf(DB.student(u).section).email, flagUsn);
+  const hodEmail = await p.evaluate(u => DB.hodOf(DB.student(u).dept).email, flagUsn);
+  await p.click('a[href="#/mentor/flags"]'); await p.waitForTimeout(200);
+  ok(await p.locator('.flag').count() >= 2, 'mentor flags page lists own flags');
+  await signOut(p);
+  // class teacher acknowledges
+  await staffIn(p, 'teacher', ctEmail); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
+  ok(await p.locator('.tab-badge').count() >= 1, 'class teacher sees a flag badge');
+  await p.click('.tabs.desk a[href="#/teacher/myclass"]'); await p.waitForTimeout(300);
+  ok(/Flags from mentors/.test(await p.locator('main').innerText()) && (await p.locator('main').innerText()).includes(tname), 'class teacher sees the new flag in My class');
+  const fid = await p.evaluate(() => DB.flagsAll()[0].id);
+  await p.fill('#fr-' + fid, 'Called the parents; they will make sure of the bus.'); await p.click(`[data-act=flag-upd][data-id="${fid}"][data-status=ack]`); await p.waitForTimeout(300);
+  await shot(p, '29-classteacher-flags', true);
+  ok(await p.evaluate(() => DB.flagsAll()[0].status) === 'ack', 'class teacher acknowledged the flag');
+  await signOut(p);
+  // HOD resolves
+  await staffIn(p, 'hod', hodEmail);
+  await p.click('.tabs.desk a[href="#/hod/flags"]'); await p.waitForTimeout(300);
+  ok((await p.locator('main').innerText()).includes(tname), 'HOD sees the flag');
+  await p.click(`[data-act=flag-upd][data-id="${fid}"][data-status=resolved]`); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => DB.flagsAll()[0].status) === 'resolved', 'HOD resolved the flag');
+  await shot(p, '29b-hod-flags', true);
+  await signOut(p);
+  // teacher can switch to the mentor view from the menu
+  await staffIn(p, 'teacher', 'kavya.shetty@dit.demo'); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
+  await p.evaluate(() => document.querySelector('[data-act=menu]').click()); await p.click('.sheet [data-act=switch-role]'); await p.waitForTimeout(300);
+  ok(/#\/mentor/.test(await p.evaluate(() => location.hash)), 'teacher switches to mentor view');
+  await p.click('.tabs.desk a[href="#/mentor/flags"]'); await p.waitForTimeout(200);
+  ok(/Resolved/.test(await p.locator('main').innerText()), 'mentor sees the flag resolved');
+  await signOut(p);
+
   // HOD
   await staffIn(p, 'hod', 'hod.cse@dit.demo');
   await shot(p, '30-hod', true);
@@ -220,6 +276,12 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
     await staffIn(m, 'teacher', 'kavya.shetty@dit.demo'); await m.click('[data-act=setup-save]'); await m.waitForTimeout(200);
     const k = await m.evaluate(() => { for (const mm of [520, 570, 640, 690, 800, 850, 905]) { DB.setClock(mm); const s = DB.sessionsFor('T001', DB.today()).filter(x => !x.taken && mm >= x.period.start && mm < x.period.end)[0]; if (s) return s.key; } return null; });
     if (k) { await m.goto(BASE + '#/teacher/classes/' + encodeURIComponent(k)); await m.waitForTimeout(300); await m.click('[data-act=all-present]'); await m.waitForTimeout(500); await m.locator('.seat').nth(4).click(); await shot(m, '75-' + n + '-take', true); ok(await m.evaluate(() => document.documentElement.scrollWidth) <= dev.viewport.width, n + ' take: no sideways scroll'); }
+    await signOut(m);
+    await m.click('.role[data-role=mentor]'); await m.fill('#lg-email', 'deepa.menon@dit.demo'); await m.fill('#lg-pass', 'Teacher@123'); await m.click('.login-form button[type=submit]'); await m.waitForTimeout(400); await skipWalk(m);
+    await shot(m, '76-' + n + '-mentor', true);
+    ok(await m.evaluate(() => document.documentElement.scrollWidth) <= dev.viewport.width, n + ' mentor list: no sideways scroll');
+    await m.locator('.mentee').first().click(); await m.waitForTimeout(300); await shot(m, '77-' + n + '-mentor-student', true);
+    ok(await m.evaluate(() => document.documentElement.scrollWidth) <= dev.viewport.width, n + ' mentor student: no sideways scroll');
     await m.context().close();
   }
 

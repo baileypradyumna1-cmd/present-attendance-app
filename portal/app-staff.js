@@ -238,7 +238,9 @@ function tMyClass() {
   const list = DB.sectionStudents(sec).map(function (st) { const t = DB.tallyStudent(st); return { st: st, t: t, low: studentRows(st).filter(function (r) { return r.st === 'below'; }) }; }).sort(function (a, b) { return (a.t.pct || 0) - (b.t.pct || 0); });
   const risk = list.filter(function (x) { return x.t.pct < MINP || x.low.length; });
   const shown = UI.mFilter === 'all' ? list : risk;
+  const fl = DB.flagsVisible(me, 'teacher');
   return '<div class="page-h"><div><h1>My class · ' + secLabel(sec) + '</h1><p>Weekly attendance trend, worst first. The dotted line is ' + MINP + '%.</p></div></div>' +
+    (fl.length ? '<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>' + ic('alert', 18) + ' Flags from mentors</h2><span class="sp"></span><span class="small muted">The HOD sees these too</span></div>' + flagList(fl, 'handler', 'No open flags') + '</section>' : '') +
     '<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><div class="k">Students</div><div class="v">' + list.length + '</div></div><div class="card kpi"><div class="k">Need attention</div><div class="v" style="color:var(--bad-text)">' + risk.length + '</div><div class="s">below ' + MINP + '% overall or in a subject</div></div><div class="card kpi"><div class="k">Class average</div><div class="v">' + pctTxt(DB.sectionSummary(sec).pct) + '</div></div></div>' +
     '<section class="card"><div class="card-h"><div class="seg"><button class="' + (UI.mFilter !== 'all' ? 'on' : '') + '" data-act="mfilter" data-v="risk">Needs attention (' + risk.length + ')</button><button class="' + (UI.mFilter === 'all' ? 'on' : '') + '" data-act="mfilter" data-v="all">Everyone</button></div></div><div class="sess-list">' +
     (shown.map(function (x) { return '<button class="mentee" data-act="stu-sheet" data-usn="' + x.st.usn + '"><span class="avatar">' + h(initials(x.st.name)) + '</span><span style="min-width:0"><b>' + h(x.st.name) + '</b><div class="small faint">' + x.st.usn + (x.low.length ? ' · low in ' + x.low.map(function (r) { return r.s.short; }).join(', ') : '') + '</div></span><span class="row">' + spark(DB.weeklyPct(x.st)) + '<span class="pill ' + statusFor(x.t.pct, x.low.length ? 0 : 5) + ' num">' + pctTxt(x.t.pct) + '</span></span></button>'; }).join('') || '<div class="empty"><b>All clear</b></div>') + '</div></section>';
@@ -248,7 +250,128 @@ function studentSheet(usn) {
   return sheetHead(h(st.name), st.usn + ' · ' + secLabel(st.section)) +
     '<div class="row" style="margin-bottom:14px"><span class="bigval" style="font-size:36px">' + pctTxt(t.pct) + '</span><span class="muted small">overall · ' + t.att + ' of ' + t.held + ' classes</span></div>' +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss</th></tr></thead><tbody>' +
-    rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.bud < 0 ? '–' : r.bud) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.bud < 0 ? '–' : r.bud) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    staffExtras(st);
+}
+function staffExtras(st) {
+  const I = insightsOf(st), m = DB.mentorFor(st.usn);
+  return '<p class="small muted" style="margin-top:12px">Mentor: <b>' + h(m ? m.name : '–') + '</b> · internals so far <b>' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + ' / 50</b>' + (I.weak.length ? ' · weak in ' + I.weak.map(function (w) { return w.s.short; }).join(', ') : '') + '</p>' +
+    (I.notes.length ? '<h3 style="margin:14px 0 6px">Mentor notes</h3>' + I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('') : '') +
+    (I.flags.length ? '<h3 style="margin:14px 0 6px">Flags</h3>' + I.flags.map(function (f) { return flagCard(f, (ME.role === 'hod' || (ME.role === 'teacher' && meObj().classOf === st.section)) ? 'handler' : 'view'); }).join('') : '');
+}
+
+
+/* ---------- Mentor ---------- */
+const WEAK_CIE = 27.5; // internal marks below 55% of 50 count as weak
+function insightsOf(st) {
+  const t = DB.tallyStudent(st), rows = studentRows(st);
+  const marks = DB.sectionSubjects(st.section).map(function (s) { const m = DB.marksOf(st, s.id), c = cieEstimate(m, 'same'); return { s: s, m: m, cie: c.cie }; });
+  const known = marks.filter(function (x) { return x.cie !== null; });
+  const cieAvg = known.length ? known.reduce(function (a, x) { return a + x.cie; }, 0) / known.length : null;
+  const weak = known.filter(function (x) { return x.cie < WEAK_CIE; });
+  const low = rows.filter(function (r) { return r.st === 'below'; });
+  const w = DB.weeklyPct(st);
+  const recent = w.slice(-3), early = w.slice(0, -3);
+  const trend = recent.length && early.length ? recent.reduce(function (a, b) { return a + b; }, 0) / recent.length - early.reduce(function (a, b) { return a + b; }, 0) / early.length : 0;
+  const missedDays = Object.keys(t.days).filter(function (d) { return t.days[d].att === 0; }).length;
+  const flags = DB.flagsFor(st.usn), open = flags.filter(function (f) { return f.status !== 'resolved'; });
+  const attention = t.pct < MINP || low.length > 0 || weak.length > 0 || trend < -8;
+  return { t: t, rows: rows, marks: marks, cieAvg: cieAvg, weak: weak, low: low, weeks: w, trend: trend, missedDays: missedDays, flags: flags, open: open, notes: DB.mnotes(st.usn), attention: attention };
+}
+function insightLines(st, I) {
+  const L = [];
+  const who = firstName(st.name);
+  if (I.t.pct < MINP) L.push(['bad', 'Overall attendance is ' + pctTxt(I.t.pct) + ', below the ' + MINP + '% minimum.']);
+  I.low.forEach(function (r) { L.push(['bad', r.s.short + ' is at ' + pctTxt(r.pct) + '. ' + (r.bud >= 0 ? who + ' needs to attend the next ' + r.need + ' classes in a row.' : 'Even attending every class left, ' + who + ' can\'t reach ' + MINP + '%.')]); });
+  I.rows.filter(function (r) { return r.st === 'edge'; }).forEach(function (r) { L.push(['warn', 'Little room in ' + r.s.short + ': only ' + Math.max(0, r.bud) + ' more class' + (r.bud === 1 ? '' : 'es') + ' can be missed this semester.']); });
+  I.weak.forEach(function (x) { L.push(['warn', 'Weak internals in ' + x.s.short + ': ' + x.cie.toFixed(1) + ' / 50 so far' + (x.m.ia2 !== undefined && x.m.ia1 !== undefined ? ' (IA 1: ' + x.m.ia1 + ', IA 2: ' + x.m.ia2 + ')' : '') + '.']); });
+  if (I.trend < -5) L.push(['warn', 'Attendance has fallen ' + Math.abs(I.trend).toFixed(0) + ' points over the last 3 weeks.']);
+  else if (I.trend > 5) L.push(['ok', 'Attendance is up ' + I.trend.toFixed(0) + ' points over the last 3 weeks.']);
+  if (I.missedDays >= 2) L.push(['warn', 'Missed ' + I.missedDays + ' whole days in the last 8 weeks.']);
+  if (!L.length) L.push(['ok', 'Nothing to worry about: attendance and internals are both on track.']);
+  return L;
+}
+function sparkBig(vals) {
+  if (vals.length < 2) return '<p class="small faint">Not enough weeks yet.</p>';
+  const W = 520, H = 110, lo = 40, hi = 100, pad = 6;
+  const x = function (i) { return pad + i / (vals.length - 1) * (W - 2 * pad); }, y = function (v) { return pad + (H - 2 * pad) * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)); };
+  const pts = vals.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
+  return '<svg class="spark-big" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Weekly attendance: ' + vals.map(function (v) { return v.toFixed(0) + '%'; }).join(', ') + '"><line x1="0" x2="' + W + '" y1="' + y(MINP) + '" y2="' + y(MINP) + '"/><path d="M' + pts.join('L') + '"/>' + vals.map(function (v, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="4"><title>Week ' + (i + 1) + ': ' + v.toFixed(0) + '%</title></circle>'; }).join('') + '</svg><div class="row small faint" style="justify-content:space-between"><span>8 weeks ago</span><span>dotted line: ' + MINP + '%</span><span>this week</span></div>';
+}
+function mMentees(R) {
+  if (R.arg) return mStudent(R.arg);
+  const me = meObj();
+  const list = DB.menteesOf(me.id).map(function (st) { return { st: st, I: insightsOf(st) }; }).sort(function (a, b) { return (b.I.open.length - a.I.open.length) || ((a.I.t.pct || 0) - (b.I.t.pct || 0)); });
+  const need = list.filter(function (x) { return x.I.attention || x.I.open.length; });
+  const flagged = list.filter(function (x) { return x.I.open.length; });
+  const f = UI.mFilter || 'risk';
+  const shown = f === 'all' ? list : f === 'flagged' ? flagged : need;
+  const avg = function (fn) { const v = list.map(fn).filter(function (x) { return x !== null; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; };
+  return '<div class="page-h"><div><h1>Your mentees</h1><p>' + me.mentorOf.map(function (g) { return secLabel(g.section) + ', rolls ' + g.from + '–' + g.to; }).join(' · ') + '. Worst first; flagged students on top.</p></div></div>' +
+    '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Mentees</div><div class="v">' + list.length + '</div><div class="s">average attendance ' + pctTxt(avg(function (x) { return x.I.t.pct; })) + '</div></div>' +
+    '<div class="card kpi"><div class="k">Below ' + MINP + '%</div><div class="v" style="color:var(--bad-text)">' + list.filter(function (x) { return x.I.t.pct < MINP || x.I.low.length; }).length + '</div><div class="s">overall or in a subject</div></div>' +
+    '<div class="card kpi"><div class="k">Weak internals</div><div class="v" style="color:var(--warn-text)">' + list.filter(function (x) { return x.I.weak.length; }).length + '</div><div class="s">below ' + WEAK_CIE + ' / 50 in a subject</div></div>' +
+    '<div class="card kpi"><div class="k">Open flags</div><div class="v">' + flagged.length + '</div><div class="s"><a href="#/mentor/flags">See all flags</a></div></div></div>' +
+    '<section class="card"><div class="card-h"><div class="seg wrap"><button class="' + (f === 'risk' ? 'on' : '') + '" data-act="mfilter" data-v="risk">Need attention (' + need.length + ')</button><button class="' + (f === 'flagged' ? 'on' : '') + '" data-act="mfilter" data-v="flagged">Flagged (' + flagged.length + ')</button><button class="' + (f === 'all' ? 'on' : '') + '" data-act="mfilter" data-v="all">Everyone (' + list.length + ')</button></div></div><div class="sess-list">' +
+    (shown.map(function (x) {
+      const I = x.I, st = x.st;
+      const chips = I.low.map(function (r) { return '<span class="pill below sm">' + h(r.s.short) + ' ' + pctTxt(r.pct, 0) + '</span>'; }).join('') + I.weak.map(function (w) { return '<span class="pill edge sm">' + h(w.s.short) + ' internals ' + w.cie.toFixed(0) + '/50</span>'; }).join('') + (I.trend < -8 ? '<span class="pill edge sm">trend ↓' + Math.abs(I.trend).toFixed(0) + '</span>' : '');
+      return '<a class="mentee" href="#/mentor/mentees/' + st.usn + '"><span class="avatar">' + h(initials(st.name)) + '</span><span style="min-width:0"><b>' + h(st.name) + (I.open.length ? ' <span class="pill below sm">' + ic('alert', 11) + 'Flagged</span>' : '') + '</b><div class="small faint">' + st.usn + ' · ' + secLabel(st.section) + (I.notes.length ? ' · ' + I.notes.length + ' note' + (I.notes.length > 1 ? 's' : '') : '') + '</div>' + (chips ? '<div class="row wrapr" style="gap:4px;margin-top:4px">' + chips + '</div>' : '') + '</span>' +
+        '<span class="m-stats">' + spark(I.weeks) + '<span class="m-num"><span class="pill ' + statusFor(I.t.pct, I.low.length ? 0 : 5) + ' num">' + pctTxt(I.t.pct) + '</span><span class="small faint num">CIE ' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + '/50</span></span></span></a>';
+    }).join('') || '<div class="empty"><b>All clear</b>No mentees in this list.</div>') + '</div></section>';
+}
+function mStudent(usn) {
+  const me = meObj(), st = DB.student(usn);
+  if (!st || !DB.menteesOf(me.id).some(function (x) { return x.usn === st.usn; })) return '<div class="empty"><b>Not one of your mentees</b><a href="#/mentor/mentees">Back to mentees</a></div>';
+  const I = insightsOf(st), ct = DB.classTeacherOf(st.section), hod = DB.hodOf(st.dept);
+  const att = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss</th></tr></thead><tbody>' +
+    I.rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span>' + h(r.s.short) + '</span></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.st === 'below' ? '<span class="bad-t small">attend ' + r.need + '</span>' : Math.max(0, r.bud)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  const cell = function (v, max) { return v === undefined || v === null || v === '' ? '<td class="r faint small">–</td>' : '<td class="r num">' + v + '<span class="faint small">/' + max + '</span></td>'; };
+  const mk = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">IA 1</th><th class="r">IA 2</th><th class="r">Asg</th><th class="r">CIE</th></tr></thead><tbody>' +
+    I.marks.map(function (x) { const weak = x.cie !== null && x.cie < WEAK_CIE; return '<tr><td><span class="row"><span class="dot" style="background:' + sc(x.s.id) + '"></span>' + h(x.s.short) + '</span></td>' + cell(x.m.ia1, 25) + cell(x.m.ia2, 25) + cell(x.m.asg, 10) + '<td class="r"><span class="pill ' + (x.cie === null ? '' : weak ? 'edge' : 'ok') + ' num">' + (x.cie === null ? '–' : x.cie.toFixed(1)) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+  const notes = I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('');
+  const prevS = DB.prevSems(st);
+  return '<div class="page-h"><div><a href="#/mentor/mentees" class="small">' + ic('left', 13) + ' All mentees</a><h1 class="row" style="gap:12px"><span class="avatar" style="width:46px;height:46px;font-size:16px">' + h(initials(st.name)) + '</span>' + h(st.name) + '</h1><p>' + st.usn + ' · ' + secLabel(st.section) + ' · class teacher ' + h(ct ? ct.name : '–') + '</p></div></div>' +
+    '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Attendance</div><div class="v" style="color:' + (I.t.pct < MINP ? 'var(--bad-text)' : 'inherit') + '">' + pctTxt(I.t.pct) + '</div><div class="s">' + I.t.att + ' of ' + I.t.held + ' classes</div></div>' +
+    '<div class="card kpi"><div class="k">Internals so far</div><div class="v">' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + '<small style="font-size:16px" class="faint"> / 50</small></div><div class="s">average across subjects</div></div>' +
+    '<div class="card kpi"><div class="k">Subjects below ' + MINP + '%</div><div class="v">' + I.low.length + '</div><div class="s">' + (I.low.map(function (r) { return r.s.short; }).join(', ') || 'none') + '</div></div>' +
+    '<div class="card kpi"><div class="k">Last SGPA</div><div class="v">' + (prevS.length ? prevS[prevS.length - 1].sgpa.toFixed(2) : '–') + '</div><div class="s">' + (prevS.length ? 'semester ' + prevS[prevS.length - 1].sem : 'no results yet') + '</div></div></div>' +
+    '<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>' + ic('spark', 18) + ' Insights</h2></div><ul class="insights">' + insightLines(st, I).map(function (l) { return '<li class="' + l[0] + '">' + h(l[1]) + '</li>'; }).join('') + '</ul></section>' +
+    '<div class="grid g2"><section class="card"><div class="card-h"><h2>Attendance</h2></div>' + att + '<h3 style="margin:16px 0 6px">Weekly trend</h3>' + sparkBig(I.weeks) + '</section>' +
+    '<section class="card"><div class="card-h"><h2>Internal performance</h2></div>' + mk + '<p class="small faint" style="margin-top:8px">CIE is out of 50: IA tests (25) + assignment (10) + project or lab (15). Pending parts are assumed at the same rate. Below ' + WEAK_CIE + ' counts as weak.</p></section></div>' +
+    '<div class="grid g2" style="margin-top:16px"><section class="card"><div class="card-h"><h2>' + ic('pen', 18) + ' Notes</h2><span class="sp"></span><span class="small muted">Staff only</span></div>' +
+    '<textarea class="in" id="mnote-txt" rows="3" placeholder="e.g. Spoke to them after class; will attend the extra lab on Saturday"></textarea><div class="row" style="margin-top:8px"><span class="small faint">Visible to you, the class teacher and the HOD. Never to the student or parents.</span><span class="sp"></span><button class="btn pri sm" data-act="mnote-add" data-usn="' + st.usn + '">Save note</button></div>' +
+    '<div style="margin-top:10px">' + (notes || '<p class="small faint">No notes yet.</p>') + '</div></section>' +
+    '<section class="card"><div class="card-h"><h2>' + ic('alert', 18) + ' Flag to class teacher &amp; HOD</h2></div>' +
+    '<div class="row wrapr"><label class="fld" style="flex:1;min-width:160px"><span>About</span><select class="in" id="flag-cat">' + Object.keys(DB.FLAG_CATS).map(function (k) { return '<option value="' + k + '"' + ((I.low.length && k === 'attendance') || (!I.low.length && I.weak.length && k === 'marks') ? ' selected' : '') + '>' + DB.FLAG_CATS[k] + '</option>'; }).join('') + '</select></label>' +
+    '<div class="fld"><span>How serious?</span><div class="seg"><label class="radio"><input type="radio" name="flag-level" value="concern" checked><span>Concern</span></label><label class="radio"><input type="radio" name="flag-level" value="urgent"><span>Urgent</span></label></div></div></div>' +
+    '<textarea class="in" id="flag-txt" rows="3" style="margin-top:10px" placeholder="What is happening, and what you would like them to do"></textarea>' +
+    '<div class="row" style="margin-top:8px"><span class="small faint">Goes to ' + h([ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and ')) + '.</span><span class="sp"></span><button class="btn pri sm" data-act="flag-send" data-usn="' + st.usn + '">' + ic('alert', 14) + 'Send flag</button></div>' +
+    (I.flags.length ? '<h3 style="margin:16px 0 8px">Flags on ' + h(firstName(st.name)) + '</h3>' + I.flags.map(function (f) { return flagCard(f, 'mentor'); }).join('') : '') + '</section></div>';
+}
+const FLAG_STATUS = { open: ['Open', 'below'], ack: ['Acknowledged', 'edge'], resolved: ['Resolved', 'ok'] };
+function flagCard(f, mode) {
+  const st = DB.student(f.usn), by = DB.staff(f.by), stat = FLAG_STATUS[f.status];
+  const link = mode === 'mentor' ? '<a href="#/mentor/mentees/' + st.usn + '"><b>' + h(st.name) + '</b></a>' : '<button class="linkbtn" data-act="stu-sheet" data-usn="' + st.usn + '"><b>' + h(st.name) + '</b></button>';
+  const actions = mode === 'handler'
+    ? '<div class="flag-reply"><input class="in sm" id="fr-' + f.id + '" placeholder="Reply to ' + h(firstName(by.name)) + ' (optional)"><span class="row wrapr" style="gap:6px">' + (f.status === 'open' ? '<button class="btn sm" data-act="flag-upd" data-id="' + f.id + '" data-status="ack">Acknowledge</button>' : '') + (f.status !== 'resolved' ? '<button class="btn sm good" data-act="flag-upd" data-id="' + f.id + '" data-status="resolved">' + ic('check', 13) + 'Resolve</button>' : '<button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="open">Reopen</button>') + '<button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="">Reply</button></span></div>'
+    : (mode === 'mentor' && f.status !== 'resolved' ? '<div class="flag-reply"><input class="in sm" id="fr-' + f.id + '" placeholder="Add a follow-up"><button class="btn sm ghost" data-act="flag-upd" data-id="' + f.id + '" data-status="">Send</button></div>' : '');
+  return '<article class="flag ' + f.level + ' st-' + f.status + '" id="flag-' + f.id + '"><div class="flag-h">' + link + '<span class="small faint">' + st.usn + ' · ' + secLabel(st.section) + '</span><span class="sp"></span><span class="pill sm">' + DB.FLAG_CATS[f.cat] + '</span>' + (f.level === 'urgent' ? '<span class="pill below sm">Urgent</span>' : '') + '<span class="pill ' + stat[1] + ' sm">' + stat[0] + '</span></div>' +
+    '<p>' + h(f.text) + '</p><div class="small faint">Flagged by ' + h(by.name) + ' (mentor) · ' + stWhen(f.at) + '</div>' +
+    (f.updates.length ? '<div class="flag-thread">' + f.updates.map(function (u) { const w = DB.staff(u.by); return '<div><b>' + h(w ? w.name : u.by) + '</b> <span class="small faint">' + stWhen(u.at) + (u.status && u.status !== 'open' ? ' · marked ' + FLAG_STATUS[u.status][0].toLowerCase() : '') + '</span>' + (u.text ? '<div>' + h(u.text) + '</div>' : '') + '</div>'; }).join('') + '</div>' : '') + actions + '</article>';
+}
+function flagList(list, mode, empty) {
+  const active = list.filter(function (f) { return f.status !== 'resolved'; }), done = list.filter(function (f) { return f.status === 'resolved'; });
+  return (active.length ? active.map(function (f) { return flagCard(f, mode); }).join('') : '<div class="empty"><b>' + empty + '</b></div>') +
+    (done.length ? '<details class="scheme" style="margin-top:12px"><summary>Resolved (' + done.length + ')</summary><div style="margin-top:10px">' + done.map(function (f) { return flagCard(f, mode); }).join('') + '</div></details>' : '');
+}
+function mFlags() {
+  const me = meObj(), list = DB.flagsVisible(me, 'mentor');
+  return '<div class="page-h"><div><h1>Flags you raised</h1><p>Each flag goes to the student\'s class teacher and the HOD. You can see when they acknowledge and resolve it.</p></div></div><section class="card">' + flagList(list, 'mentor', 'No open flags') + '</section>';
+}
+function hFlags() {
+  const me = meObj(), list = DB.flagsVisible(me, 'hod');
+  return '<div class="page-h"><div><h1>Flags from mentors</h1><p>Students in ' + me.dept + ' flagged by their mentors. The class teacher sees these too.</p></div></div><section class="card">' + flagList(list, 'handler', 'No open flags in the department') + '</section>';
 }
 
 /* ---------- HOD ---------- */
@@ -279,7 +402,7 @@ function hOverview() {
     '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Department attendance</div><div class="v">' + pctTxt(all.pct) + '</div><div class="s">minimum ' + MINP + '%</div></div>' +
     '<div class="card kpi"><div class="k">Students below ' + MINP + '%</div><div class="v" style="color:var(--bad-text)">' + all.below + '</div><div class="s">of ' + all.n + '</div></div>' +
     '<div class="card kpi"><div class="k">Attendance taken today</div><div class="v">' + taken + ' / ' + total + '</div><div class="s">classes</div></div>' +
-    '<div class="card kpi"><div class="k">Timetables waiting</div><div class="v">' + DB.timetables().filter(function (t) { return t.status === 'pending' && SEC[t.section].dept === dept; }).length + '</div><div class="s"><a href="#/hod/timetable">Timetables</a></div></div></div>' +
+    '<div class="card kpi"><div class="k">Open flags from mentors</div><div class="v" style="color:var(--warn-text)">' + DB.flagsVisible(me, 'hod').filter(function (f) { return f.status === 'open'; }).length + '</div><div class="s"><a href="#/hod/flags">See flags</a></div></div></div>' +
     '<div class="stack">' + grids + '</div>';
 }
 function heatSheet(sec, sid) {
@@ -447,7 +570,8 @@ const TEACH_VIEWS = { classes: tClasses, library: tLibrary, announce: tAnnounce,
 const VIEWS = {
   student: STUDENT_VIEWS, parent: STUDENT_VIEWS,
   teacher: TEACH_VIEWS,
-  hod: Object.assign({ overview: hOverview, teachers: hTeachers, timetable: hTimetable }, TEACH_VIEWS),
+  mentor: { mentees: mMentees, flags: mFlags },
+  hod: Object.assign({ overview: hOverview, flags: hFlags, teachers: hTeachers, timetable: hTimetable }, TEACH_VIEWS),
   principal: { college: pCollege, announce: tAnnounce, approvals: pApprovals, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Recent actions across the college (this browser).</p></div></div>' + activityList(DB.audit()); } },
   admin: { records: aRecords, breaks: aBreaks, acal: aCalendar, staff: aStaff, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Everything changed in this demo, newest first.</p></div></div>' + activityList(DB.audit()); } }
 };

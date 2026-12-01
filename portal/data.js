@@ -163,14 +163,48 @@ const DB = (function () {
     }
   });
 
+  /* ---------- mentors: each teacher looks after two groups of 15 students in their department ---------- */
+  DEPTS.forEach(function (d) {
+    const ts = STAFF.filter(function (s) { return s.dept === d.id && s.role === 'teacher'; });
+    const secs = SECTIONS.filter(function (s) { return s.dept === d.id; });
+    // never their own class, so a flag always reaches someone else
+    ts.forEach(function (t, i) { t.mentorOf = [{ section: secs[(i + 1) % secs.length].id, from: 16, to: 30 }, { section: secs[(i + 2) % secs.length].id, from: 1, to: 15 }]; });
+  });
+  function inGroup(st, g) { return g.section === st.section && st.roll >= g.from && st.roll <= g.to; }
+  function genMentees(tid) { const t = STF[tid]; return t && t.mentorOf ? GEN.filter(function (st) { return t.mentorOf.some(function (g) { return inGroup(st, g); }); }) : []; }
+  function classTeacherOf(sec) { return STAFF.filter(function (s) { return s.classOf === sec; })[0] || null; }
+  function hodOf(dept) { return STAFF.filter(function (s) { return s.role === 'hod' && s.dept === dept; })[0] || null; }
+  /* a few starting notes and flags, so the mentor screens aren't empty */
+  function seedMentor() {
+    const notes = {}, flags = [];
+    const worst = function (tid, sec) { return genMentees(tid).filter(function (st) { return !sec || st.section === sec; }).sort(function (a, b) { return a.base - b.base; }); };
+    const k = worst('T001', 'CSE-3B'), n = worst('T003', 'CSE-5B'), e = worst('T005');
+    const at = function (dd, m) { return stamp(addDays(today(), -dd), m); };
+    if (k[0]) {
+      notes[k[0].usn] = [{ id: 'sn1', at: at(9, 760), by: 'T001', text: 'Says the bus from home is often late for the 8:30 class. Suggested the earlier bus.' }, { id: 'sn2', at: at(2, 1150), by: 'T001', text: 'Missed three more mornings this week. Will flag to the class teacher.' }];
+      flags.push({ id: 'sf1', usn: k[0].usn, by: 'T001', cat: 'attendance', level: 'urgent', text: 'Attendance keeps dropping, mostly first-period classes. Already spoke to the student twice. Please call the parents.', at: at(1, 970), status: 'open', updates: [] });
+    }
+    if (n[1]) {
+      notes[n[1].usn] = [{ id: 'sn3', at: at(6, 845), by: 'T003', text: 'IA 2 scores dropped in DBMS and OS. Student says they found Module 3 hard.' }];
+      flags.push({ id: 'sf2', usn: n[1].usn, by: 'T003', cat: 'marks', level: 'concern', text: 'Internal marks are slipping in DBMS and OS. Could the subject teachers suggest extra practice before IA 3?', at: at(5, 990), status: 'ack', updates: [{ at: at(4, 700), by: 'T004', text: 'Noted. I have asked for a Saturday doubt-clearing session for Module 3.', status: 'ack' }] });
+    }
+    if (e[2]) {
+      notes[e[2].usn] = [{ id: 'sn4', at: at(12, 800), by: 'T005', text: 'Seemed stressed about family matters. Pointed them to the college counsellor.' }];
+      flags.push({ id: 'sf3', usn: e[2].usn, by: 'T005', cat: 'wellbeing', level: 'concern', text: 'Student mentioned stress at home. Recommending a session with the counsellor.', at: at(11, 960), status: 'resolved', updates: [{ at: at(10, 660), by: 'H002', text: 'Counsellor has met the student. Following up next month.', status: 'resolved' }] });
+    }
+    return { notes: notes, flags: flags };
+  }
+
   /* ---------- the store (stands in for the database) ---------- */
   function blank() {
-    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {} };
+    const seed = seedMentor();
+    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {}, mnotes: seed.notes, flags: seed.flags };
   }
   let store = blank();
   let C = {};
   function load() {
     try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); store = raw && raw.v === 2 ? Object.assign(blank(), raw) : blank(); } catch (e) { store = blank(); }
+    if (!store.flags) { const b = blank(); store.flags = b.flags; store.mnotes = b.mnotes; }
     bust();
   }
   load();
@@ -636,6 +670,44 @@ const DB = (function () {
     return null;
   }
 
+  /* ---------- mentoring: mentees, notes, flags ---------- */
+  function menteesOf(tid) { const t = STF[tid]; if (!t || !t.mentorOf) return []; return cached('me' + tid, function () { return students().filter(function (st) { return t.mentorOf.some(function (g) { return inGroup(st, g); }); }); }); }
+  function mentorFor(usn) { const st = student(usn); if (!st) return null; return STAFF.filter(function (s) { return s.mentorOf && s.mentorOf.some(function (g) { return inGroup(st, g); }); })[0] || null; }
+  const FLAG_CATS = { attendance: 'Attendance', marks: 'Internal marks', wellbeing: 'Wellbeing', discipline: 'Conduct', other: 'Other' };
+  function mnotes(usn) { return store.mnotes[usn] || []; }
+  function addMNote(usn, text, by) {
+    if (!store.mnotes[usn]) store.mnotes[usn] = [];
+    store.mnotes[usn].unshift({ id: 'n' + Date.now(), at: now(), by: by, text: text });
+    log(staff(by).name, 'Added a mentor note on ' + student(usn).name);
+    save();
+  }
+  function flagsAll() { return store.flags.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
+  function flagsFor(usn) { return flagsAll().filter(function (f) { return f.usn === usn; }); }
+  /* who sees a flag: the mentor who raised it, the student's class teacher and the department HOD */
+  function flagsVisible(sf, asRole) {
+    return flagsAll().filter(function (f) {
+      const st = student(f.usn); if (!st) return false;
+      if (asRole === 'mentor') return f.by === sf.id;
+      if (asRole === 'teacher') return sf.classOf === st.section;
+      if (asRole === 'hod') return sf.dept === st.dept;
+      if (asRole === 'principal') return true;
+      return false;
+    });
+  }
+  function addFlag(f, by) {
+    const st = student(f.usn), ct = classTeacherOf(st.section), hod = hodOf(st.dept);
+    store.flags.push({ id: 'f' + Date.now(), usn: st.usn, by: by, cat: f.cat, level: f.level, text: f.text, at: now(), status: 'open', updates: [] });
+    log(staff(by).name, 'Flagged ' + st.name + ' (' + FLAG_CATS[f.cat] + ', ' + f.level + ') to ' + [ct, hod].filter(Boolean).map(function (x) { return x.name; }).join(' and '));
+    save();
+  }
+  function updateFlag(id, status, text, by) {
+    const f = store.flags.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+    if (status) f.status = status;
+    f.updates.push({ at: now(), by: by, text: text || '', status: f.status });
+    log(staff(by).name, (status === 'resolved' ? 'Resolved' : status === 'ack' ? 'Acknowledged' : status === 'open' ? 'Reopened' : 'Replied to') + ' a flag on ' + student(f.usn).name);
+    save();
+  }
+
   /* ---------- admin: break times, calendar, imports ---------- */
   function batches() { return store.batches; }
   function setEndBatch(day, min, by) {
@@ -738,6 +810,7 @@ const DB = (function () {
     inboxFor: inboxFor, pendingAbsences: pendingAbsences, isRead: isRead, markRead: markRead, wasPushed: wasPushed, markPushed: markPushed, muted: muted, setMute: setMute,
     account: account, lockState: lockState, tryPin: tryPin, claim: claim, resetPin: resetPin, staffLogin: staffLogin,
     importStudents: importStudents, submitTimetable: submitTimetable, decideTimetable: decideTimetable, timetables: function () { return store.timetables; },
+    menteesOf: menteesOf, mentorFor: mentorFor, classTeacherOf: classTeacherOf, hodOf: hodOf, FLAG_CATS: FLAG_CATS, mnotes: mnotes, addMNote: addMNote, flagsAll: flagsAll, flagsFor: flagsFor, flagsVisible: flagsVisible, addFlag: addFlag, updateFlag: updateFlag,
     sectionSummary: sectionSummary, groupSummary: groupSummary, walkDone: walkDone, setWalkDone: setWalkDone, audit: audit, reset: reset
   };
 })();
