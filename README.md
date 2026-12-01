@@ -1,54 +1,77 @@
-# Present: attendance, marks and targets
+# Present: attendance, notes, marks and announcements
 
 Present has two parts:
 
 | Page | What it is |
 |---|---|
-| `index.html`: **Present portal** | The new multi-role app for Students, Teachers, Mentors, the HOD and the Principal. It currently runs as a **demo with made-up sample data**. |
-| `tracker.html`: **Personal tracker** | The original single-student tracker (hour-wise attendance, marks, CGPA targets, calendar, timetable editor, export). Unchanged, and linked from the portal. |
+| `index.html`: **Present** | The college web app for Students, Parents, Teachers, HODs, the Principal and the college admin. It currently runs as a **demo with made-up sample data** for "Demo Institute of Technology". |
+| `tracker.html`: **Personal tracker** | The original single-student tracker (hour-wise attendance, marks, CGPA targets, calendar, timetable editor, export). Linked from Present. |
 
-## What the portal does (demo)
+## How to present the demo
 
-- **Student**: a live "Today" timeline with the current class highlighted, a **bunk runway** per subject (how many of the remaining classes you can miss and still finish at 85%), a calendar, published marks, and target sliders (external marks needed for a target CGPA, and a "what if" projection).
-- **Teacher**: today's classes; **tap-the-seat** attendance (everyone starts unmarked → *Mark all present* → tap absentees → publish); marks entry per section.
-- **Mentor**: mentees sorted worst-first with weekly trend sparklines, per-subject detail and private notes.
-- **HOD**: section × subject **heatmap** (tap a square to see students below 85% and download the list), student roster, **Excel/CSV import** (sensitive columns such as Aadhaar, address and parent details are dropped automatically), and the timetable flow: edit or upload CSV → preview changes → send to the Principal.
-- **Principal**: department × semester heatmap, approvals inbox for timetables, activity log.
-- **Credits**: an animated closing screen (footer → *Credits*).
+Open the site, pick a role on the home page and sign in with one of the demo accounts listed beside the form.
 
-A **demo clock** in the header lets you change the time of day to see the "now" highlights move. *Reset demo data* in the footer clears everything you did.
+| Role | How they sign in (demo) |
+|---|---|
+| Student | USN + 4-digit PIN. Set-up accounts use PIN **1234**; accounts marked "new" let you try the first-time flow (set a PIN and a hint) |
+| Parent | Ward's USN + a separate parent PIN (demo **1234**) |
+| Teacher | e.g. `neha.kulkarni@dit.demo` / `Teacher@123` (class teacher of CSE 5A) |
+| HOD | `hod.cse@dit.demo` or `hod.ece@dit.demo` / `Hod@123` |
+| Principal | `principal@dit.demo` / `Principal@123` |
+| College admin | `admin@dit.demo` / `Admin@123` (link under the role cards) |
+
+The **clock** at the top changes the time of day, so you can show the live timeline and the absence batches (10:25, 1:15 and the end of the day). Changes made in one role (taking attendance, uploading notes, posting an announcement) show up straight away in the others. **Reset demo data** in the footer restores the starting data before the next meeting.
+
+## What's in the demo
+
+- **Students and parents** (same data, parent sees "Parent of …"): today's classes as a live timeline, the bunk runway, the subject library (Modules 1–5 notes and question banks, assignments, projects, New badges, search, save for offline), attendance per subject and day by day, marks, SGPA/CGPA targets, announcements, calendar and timetable, and an **inbox** with who sent each item, when it was created and when it was delivered.
+- **Notifications**: absences are batched at the end of each break (10:25, 1:15) and the end of the day; announcements and everything else arrive at once. Study material and assignments can be muted; attendance and urgent announcements can't. On a phone with notifications allowed, the demo shows real notifications when something is delivered.
+- **PINs**: 5 wrong tries lock for 15 minutes; the hint shows only after a wrong try and can't contain the PIN; only the college admin can reset a PIN; each side sees when and where the other account was set up; devices stay signed in for 90 days.
+- **Teachers**: pick their subjects and sections on first sign-in (HOD can correct), tap-the-seat attendance (corrections until the day's last batch), uploads to any of their sections at once (replace updates all), assignments with due dates (reminders at 6 PM the day before and 8 AM on the day), marks entry, announcements to their own sections, "Seen by" counts, and a **My class** view for class teachers.
+- **HOD**: department heatmap, teachers' subject lists, timetable changes sent to the Principal, plus everything a teacher has.
+- **Principal**: college heatmap by branch, semester and section, announcements to anyone, timetable approvals, activity.
+- **College admin**: students and PIN resets, Excel/CSV import (Aadhaar, address and parent details are dropped automatically), break and batch times per weekday, academic calendar.
+- **Setup guide**: runs on the first sign-in on each device (iPhone or Android steps for Add to Home Screen, turning on notifications, PIN, a quick tour). Later sign-ins ask "Show the setup guide?". Replay it from the menu.
+- **Credits**: footer → *Credits*.
 
 ### Important: it is a demo
 
-- All people, USNs and numbers are fictional. Staff and student names are made up.
-- Everything you do (attendance taken, marks, notes, imports, approvals) is stored **only in your own browser** (`localStorage`). Nothing is sent anywhere, and other people do not see your changes.
-- Students pick a demo account. Teachers, mentors, the HOD and the Principal sign in with a demo email and password (shown on the sign-in screen, e.g. `hod@present.demo` / `Hod@123`, `maths.teacher@present.demo` / `Teacher@123`). These are checked inside the page, so they are **not secure**: real logins need a backend (see below).
-- Only *AI & ML semester 1* is backed by sample student records; other departments on the Principal's heatmap are illustrative numbers.
+- All people, USNs and numbers are fictional. Credits per subject and the grade table are placeholders until the college sends its scheme. The minimum attendance is assumed to be 75%.
+- Everything you do is stored **only in your own browser** (`localStorage`). Nothing is sent anywhere, and other people's devices don't see your changes.
+- Demo passwords and PINs are checked inside the page, so they are **not secure**. Real logins need the database step below.
 - **Do not put real student data into the demo or into this repository.**
 
 ## Change the credits
 
-Open `portal/app.js` and edit the `CREDITS` block at the top (your name, the line above it, extra sections and the closing line), then run `python build.py` to rebuild `index.html`.
+Open `portal/app-core.js`, edit the `CREDITS` block at the top, then run `python build.py` to rebuild `index.html`.
 
 ## Files
 
 ```
-index.html          portal page, built from the files below (python build.py), works on its own
-portal/portal.css   portal design (light + dark)
-portal/data.js      sample data + data layer (the part to swap for a real database later)
-portal/app.js       portal screens
-src/core.js         shared calendar, timetable and attendance/marks maths (used by both apps)
-src/*.js, src/*.css source of the personal tracker
-portal/shell.html   template for index.html
-build.py            rebuilds index.html and tracker.html after editing the sources
-test/core.test.js   maths tests:   node test/core.test.js
-test/portal.e2e.js  browser test:  python3 -m http.server 8765, then node test/portal.e2e.js
+index.html             the app, built from the files below (python build.py); works on its own
+manifest.webmanifest   lets phones add Present to the Home Screen
+sw.js                  service worker: offline use, saved files, notification taps
+icons/                 app icons (Home Screen, notifications)
+portal/shell.html      template for index.html
+portal/portal.css      design (light + dark)
+portal/data.js         sample college + data layer (the part to swap for a real database)
+portal/app-core.js     sign-in, app shell, setup guide, inbox, credits
+portal/app-student.js  student and parent screens
+portal/app-staff.js    teacher, HOD, Principal and admin screens
+portal/app-events.js   clicks, forms, live updates
+src/core.js            shared calendar and attendance/marks maths (used by both apps)
+src/*.js, src/*.css    source of the personal tracker
+build.py               rebuilds index.html and tracker.html after editing the sources
+test/core.test.js      maths tests:   node test/core.test.js
+test/portal.e2e.js     browser test:  python3 -m http.server 8765, then node test/portal.e2e.js
 ```
+
+When uploading by hand, upload `index.html`, `manifest.webmanifest`, `sw.js` and the `icons` folder together, so Add to Home Screen and notifications work.
 
 ## Going live later (not done yet)
 
-The screens talk only to the `DB` object in `portal/data.js`. To run Present for real, those functions get replaced by calls to a hosted database with logins and per-role access rules (for example Supabase with Row Level Security). Before real students use it: get college approval, move the site to a host whose terms allow logins (GitHub Pages says it should not be used for sensitive transactions like passwords), and never commit secret keys or student files to GitHub.
+The screens talk only to the `DB` object in `portal/data.js`. To run Present for real, those functions get replaced by calls to a hosted database with logins and per-role access rules (for example Supabase with Row Level Security), and push notifications get sent from the server (for example Firebase Cloud Messaging). Before real students use it: get college approval, move the site to a host whose terms allow logins (GitHub Pages says it should not be used for sensitive transactions like passwords), and never commit secret keys or student files to GitHub.
 
 ## Publish with GitHub Pages
 
-Settings → Pages → *Deploy from a branch* → branch **main**, folder **/(root)**. Both `index.html` and `tracker.html` are static and need no server.
+Settings → Pages → *Deploy from a branch* → branch **main**, folder **/(root)**. Everything is static and needs no server.
