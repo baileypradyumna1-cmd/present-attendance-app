@@ -96,6 +96,9 @@ const ICONS = {
   cloud: '<path d="M4.5 12.5a3 3 0 01-.3-6 4 4 0 017.6 1.1 2.5 2.5 0 01-.3 4.9z"/><path d="M8 7.5v4M6.3 9.8L8 11.5l1.7-1.7"/>',
   clip: '<path d="M10.8 5.2L6 10a1.4 1.4 0 002 2l5-5a2.8 2.8 0 00-4-4L4 8a4.2 4.2 0 006 6l3.5-3.5"/>',
   heart: '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 018 4.8a2.8 2.8 0 015.5 1.5c0 3.9-5.5 7.2-5.5 7.2z"/>',
+  wallet: '<rect x="2" y="4" width="12" height="9.5" rx="1.6"/><path d="M2 6.8h12M10.5 9.6h1.5"/><path d="M4 4l6.5-2 1 2"/>',
+  quiz: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M6.4 6.4a1.7 1.7 0 113 1.1c-.6.5-1.2.8-1.2 1.6M8.2 11.2v.1"/>',
+  photo: '<rect x="2" y="3.5" width="12" height="9.5" rx="1.6"/><circle cx="6" cy="7" r="1.2"/><path d="M14 11l-3.5-3.5L4 13"/>',
   settings: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/>'
 };
 function ic(n, sz) { return '<svg class="ic" viewBox="0 0 16 16" width="' + (sz || 16) + '" height="' + (sz || 16) + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
@@ -118,25 +121,47 @@ function guessPhone() { const s = lsGet(LS_PHONE); if (s) return s; return IS_IO
 
 /* ---------- roles ---------- */
 const ROLES = {
-  student: { name: 'Student', glyph: 'book', color: 'linear-gradient(135deg,#2240c0,#6a3fd6)', blurb: 'Your day, bunk runway, notes, marks and targets.' },
+  student: { name: 'Student', glyph: 'book', color: 'linear-gradient(135deg,#2240c0,#6a3fd6)', blurb: 'Your day, bunk runway, notes, quizzes, exams and fees.' },
   parent: { name: 'Parent', glyph: 'heart', color: 'linear-gradient(135deg,#d55181,#eb6834)', blurb: 'Everything your ward sees, with your own PIN.' },
-  teacher: { name: 'Teacher', glyph: 'grid', color: 'linear-gradient(135deg,#0e8ab8,#14895c)', blurb: 'Tap-the-seat attendance, uploads and announcements.' },
+  teacher: { name: 'Teacher', glyph: 'grid', color: 'linear-gradient(135deg,#0e8ab8,#14895c)', blurb: 'Attendance, uploads, quizzes, doubts and announcements.' },
   mentor: { name: 'Mentor', glyph: 'users', color: 'linear-gradient(135deg,#c98500,#eb6834)', blurb: 'Insights on your mentees, notes, and flags to the class teacher and HOD.' },
-  hod: { name: 'HOD', glyph: 'shield', color: 'linear-gradient(135deg,#6250d6,#2a78d6)', blurb: 'Department heatmap, teachers and timetables.' },
+  hod: { name: 'HOD', glyph: 'shield', color: 'linear-gradient(135deg,#6250d6,#2a78d6)', blurb: 'Department heatmap, records, feedback and teachers.' },
   principal: { name: 'Principal', glyph: 'building', color: 'linear-gradient(135deg,#0e1a2e,#44536a)', blurb: 'The whole college at a glance.' },
-  admin: { name: 'College admin', glyph: 'settings', color: 'linear-gradient(135deg,#8a8f2a,#c98500)', blurb: 'Records, PINs, break times and the calendar.' }
+  admin: { name: 'College admin', glyph: 'settings', color: 'linear-gradient(135deg,#8a8f2a,#c98500)', blurb: 'Records, PINs, exams, fees, break times and the calendar.' },
+  accounts: { name: 'Accounts office', glyph: 'wallet', color: 'linear-gradient(135deg,#14895c,#0e8ab8)', blurb: 'Fee uploads from the fee software.' }
 };
-function tabsFor(role) {
+/* navigation, grouped. Each item: [tab, label, icon, short label for the phone bar] */
+function navFor(role) {
   const me = meObj();
-  if (role === 'student' || role === 'parent') return [['home', 'Home', 'home'], ['subjects', 'Subjects', 'book'], ['attendance', 'Attendance', 'check'], ['marks', 'Marks', 'star'], ['targets', 'Targets', 'target'], ['news', 'Announcements', 'megaphone'], ['calendar', 'Calendar', 'cal']];
-  const t = [['classes', 'Classes', 'grid'], ['library', 'Uploads', 'upload'], ['announce', 'Announce', 'megaphone'], ['marks', 'Marks', 'pen']];
-  if (role === 'mentor') return [['mentees', 'Mentees', 'users'], ['flags', 'Flags', 'alert']];
-  if (role === 'teacher') { if (me && me.classOf) t.push(['myclass', 'My class', 'users']); t.push(['setup', 'My subjects', 'settings']); return t; }
-  if (role === 'hod') return [['overview', 'Department', 'shield'], ['flags', 'Flags', 'alert']].concat(t).concat([['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]);
-  if (role === 'principal') return [['college', 'College', 'building'], ['announce', 'Announce', 'megaphone'], ['approvals', 'Approvals', 'inbox'], ['activity', 'Activity', 'list']];
-  if (role === 'admin') return [['records', 'Students & PINs', 'users'], ['breaks', 'Break times', 'clock'], ['acal', 'Calendar', 'cal'], ['staff', 'Staff', 'shield'], ['activity', 'Activity', 'list']];
-  return [];
+  if (role === 'student' || role === 'parent') return {
+    bottom: ['home', 'subjects', 'attendance', 'inbox'],
+    groups: [
+      ['', [['home', 'Home', 'home'], ['inbox', 'Inbox', 'bell']]],
+      ['Study', [['subjects', 'Subjects & notes', 'book', 'Subjects'], ['quizzes', 'Quizzes', 'quiz'], ['exams', 'Exams & hall ticket', 'file', 'Exams']]],
+      ['Progress', [['attendance', 'Attendance', 'check'], ['marks', 'Marks', 'star'], ['targets', 'Targets', 'target']]],
+      ['College', [['news', 'Announcements', 'megaphone'], ['calendar', 'Calendar & timetable', 'cal', 'Calendar'], ['fees', 'Fees', 'wallet']]],
+      ['Ask & tell', [['requests', 'Leave notes & doubts', 'pen', 'Requests'], ['feedback', 'Feedback', 'heart']]]
+    ] };
+  if (role === 'mentor') return { bottom: ['mentees', 'flags', 'inbox'], groups: [['Mentoring', [['mentees', 'Mentees', 'users'], ['flags', 'Flags', 'alert'], ['inbox', 'Inbox', 'bell']]]] };
+  const teach = [['classes', 'Classes & attendance', 'grid', 'Classes'], ['library', 'Uploads', 'upload'], ['quizzes', 'Quizzes', 'quiz'], ['marks', 'Marks entry', 'pen', 'Marks']];
+  const talk = [['inbox', 'Inbox', 'bell'], ['announce', 'Announce', 'megaphone']];
+  if (role === 'teacher') {
+    const studs = [];
+    if (me && me.classOf) { studs.push(['myclass', 'My class', 'users']); studs.push(['exams', 'Exam documents', 'file', 'Exams']); }
+    studs.push(['records', 'Attendance records', 'list', 'Records']); studs.push(['feedback', 'My feedback', 'heart', 'Feedback']);
+    return { bottom: ['classes', 'inbox', 'library', 'quizzes'], groups: [['Teaching', teach], ['Students', studs], ['Talk', talk], ['Me', [['setup', 'My subjects', 'settings']]]] };
+  }
+  if (role === 'hod') return { bottom: ['overview', 'inbox', 'classes', 'quizzes'], groups: [
+    ['Department', [['overview', 'Department', 'shield'], ['flags', 'Flags', 'alert'], ['records', 'Attendance records', 'list', 'Records'], ['feedback', 'Feedback', 'heart'], ['teachers', 'Teachers', 'users'], ['timetable', 'Timetable', 'cal']]],
+    ['Teaching', teach], ['Talk', talk]] };
+  if (role === 'principal') return { bottom: ['college', 'records', 'fees', 'announce'], groups: [['College', [['college', 'College', 'building'], ['records', 'Attendance records', 'list', 'Records'], ['fees', 'Fees', 'wallet'], ['approvals', 'Approvals', 'inbox']]], ['Talk', [['announce', 'Announce', 'megaphone'], ['activity', 'Activity', 'list']]]] };
+  if (role === 'admin') return { bottom: ['students', 'arecords', 'exams', 'fees'], groups: [['Records', [['students', 'Students & PINs', 'users', 'Students'], ['arecords', 'Attendance records', 'list', 'Records'], ['exams', 'Exams & hall tickets', 'file', 'Exams'], ['fees', 'Fees', 'wallet']]], ['Settings', [['breaks', 'Break times', 'clock'], ['acal', 'Calendar', 'cal'], ['staff', 'Staff', 'shield'], ['activity', 'Activity', 'list']]]] };
+  if (role === 'accounts') return { bottom: ['fees', 'activity'], groups: [['Fees', [['fees', 'Fees', 'wallet'], ['activity', 'Upload log', 'list', 'Log']]]] };
+  return { bottom: [], groups: [] };
 }
+function tabsFor(role) { const out = []; navFor(role).groups.forEach(function (g) { g[1].forEach(function (t) { out.push(t); }); }); return out; }
+function tabDef(role, tab) { return tabsFor(role).filter(function (t) { return t[0] === tab; })[0]; }
+function hasInbox() { return ME && ['student', 'parent', 'teacher', 'hod', 'mentor'].indexOf(ME.role) >= 0; }
 
 /* ---------- the signed-in person ---------- */
 let ME = null;
@@ -163,11 +188,11 @@ function signIn(o) {
 }
 function signOut() {
   ME = null; lsSet(LS_SESSION, null);
-  Object.assign(UI, { login: null, take: null, up: null, ann: null, setupDraft: null, hodDraft: null, ttStep: 0, ibFilter: 'all', subjQ: '', recQ: '', mSubj: null, mSec: null, tgtMode: 'sgpa' });
+  Object.assign(UI, { login: null, take: null, up: null, ann: null, setupDraft: null, hodDraft: null, ttStep: 0, ibFilter: 'all', subjQ: '', recQ: '', mSubj: null, mSec: null, tgtMode: 'sgpa', photos: {}, qzIdx: 0, qzDraft: null, exSec: null, exRows: null, feeQ: '', feePrev: null, pdQ: '', pdUsn: null, sibF: 'all', clsDate: null });
   go('#/');
 }
 
-const UI = { login: null, month: null, tgtMode: 'sgpa', tgt: 8, ext: 70, ibFilter: 'all', q: '', subjQ: '', mSec: null, mSubj: null, mField: 'ia3', ttSec: 'CSE-3A', ttDraft: null, ttStep: 0, heatSem: 3, take: null, up: null, ann: null, recQ: '', walk: null };
+const UI = { photos: {}, qzIdx: 0, qzDraft: null, exSec: null, exRows: null, feeQ: '', feePrev: null, pdQ: '', pdUsn: null, sibF: 'all', clsDate: null, login: null, month: null, tgtMode: 'sgpa', tgt: 8, ext: 70, ibFilter: 'all', q: '', subjQ: '', mSec: null, mSubj: null, mField: 'ia3', ttSec: 'CSE-3A', ttDraft: null, ttStep: 0, heatSem: 3, take: null, up: null, ann: null, recQ: '', walk: null };
 
 function parseRoute() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
@@ -176,37 +201,65 @@ function parseRoute() {
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
 /* ---------- shell ---------- */
-function unreadCount() {
-  if (!isLearner()) return 0;
-  const st = meObj(), k = userKey();
-  return DB.inboxFor(st).filter(function (i) { return !DB.isRead(k, i.id); }).length;
+function inboxItems() {
+  if (!ME) return [];
+  if (isLearner()) return DB.inboxFor(meObj());
+  if (hasInbox()) return DB.staffInbox(meObj(), ME.role);
+  return [];
 }
+function unreadCount() { const k = userKey(); return inboxItems().filter(function (i) { return !DB.isRead(k, i.id); }).length; }
+/* small counters shown next to nav items */
+function navBadge(tab) {
+  if (tab === 'inbox') return unreadCount();
+  if (!ME) return 0;
+  const me = meObj();
+  if (tab === 'flags' || (tab === 'myclass' && ME.role === 'teacher')) return openFlagCount();
+  if (tab === 'quizzes' && isLearner()) return DB.quizzesFor(me).filter(function (q) { const s = DB.quizState(q), a = DB.attemptOf(q, me.usn); return (s === 'open' || (s === 'closing' && a && !a.submitted)) && !(a && a.submitted); }).length;
+  if (tab === 'fees' && isLearner()) return DB.feesOf(me).filter(function (f) { return f.paid < f.amount && f.due <= addDays(DB.today(), 7); }).length;
+  if (tab === 'approvals') return DB.timetables().filter(function (t) { return t.status === 'pending'; }).length;
+  return 0;
+}
+function badgeHtml(n) { return n ? '<span class="tab-badge">' + (n > 99 ? '99+' : n) + '</span>' : ''; }
 function header(R) {
-  const me = meObj(), roleDef = ROLES[ME.role], tabs = tabsFor(ME.role);
+  const me = meObj(), roleDef = ROLES[ME.role], nav = navFor(ME.role), tabs = tabsFor(ME.role);
   const now = DB.nowMin();
-  const unread = unreadCount();
-  const many = tabs.length > 5;
-  const mobileTabs = many ? tabs.slice(0, 4) : tabs;
+  const unread = hasInbox() ? unreadCount() : 0;
   const who = isLearner() ? (ME.role === 'parent' ? 'Parent of ' + me.name : me.name) : me.name;
   const sub = isLearner() ? me.usn + ' · ' + secLabel(me.section) : (me.title || roleDef.name + (me.dept ? ' · ' + me.dept : ''));
-  const fc = openFlagCount();
-  const tabLabel = function (t, short) { const lbl = short ? t[1].split(' ')[0] : t[1]; return lbl + ((t[0] === 'flags' || (t[0] === 'myclass' && ME.role === 'teacher')) && fc ? ' <span class="tab-badge">' + fc + '</span>' : ''); };
+  const bottom = nav.bottom.map(function (k) { return tabDef(ME.role, k); }).filter(Boolean);
+  const more = tabs.length > bottom.length;
+  const inBottom = bottom.some(function (t) { return t[0] === R.tab; });
+  const side = '<aside class="side" aria-label="Sections"><div class="side-in">' + nav.groups.map(function (g) {
+    return (g[0] ? '<div class="side-h">' + g[0] + '</div>' : '') + g[1].map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 17) + '<span>' + t[1] + '</span>' + badgeHtml(navBadge(t[0])) + '</a>'; }).join('');
+  }).join('') + '</div></aside>';
   return '<div class="demo-strip">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</div>' +
     (IS_IOS && !STANDALONE && isLearner() ? '<div class="ios-strip">' + ic('phone', 14) + ' Open Present from your Home Screen to get notifications. <button data-act="walk-open" data-step="1">How?</button></div>' : '') +
-    '<header class="top"><div class="wrap top-in">' +
+    '<header class="top"><div class="top-in">' +
     '<a class="brand" href="#/' + ME.role + '" aria-label="Present home">' + logo() + '<span>Present</span></a>' +
     '<span class="pill info hide-m">' + roleDef.name + '</span><span class="sp"></span>' +
     '<button class="clock" data-act="clock" title="Demo clock: change the time of day">' + ic('clock', 14) + hm(now) + '</button>' +
-    (isLearner() ? '<a class="btn icon ghost bell" href="#/' + ME.role + '/inbox" aria-label="Inbox, ' + unread + ' unread">' + ic('bell', 18) + (unread ? '<span class="badge">' + (unread > 99 ? '99+' : unread) + '</span>' : '') + '</a>' : '') +
+    (hasInbox() ? '<a class="btn icon ghost bell" href="#/' + ME.role + '/inbox" aria-label="Inbox, ' + unread + ' unread">' + ic('bell', 19) + (unread ? '<span class="badge">' + (unread > 99 ? '99+' : unread) + '</span>' : '') + '</a>' : '') +
     '<button class="btn icon ghost hide-m" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button>' +
-    '<button class="who" data-act="menu" aria-label="Menu"><span class="avatar">' + h(initials(me.name)) + '</span><span class="who-t"><b>' + h(who) + '</b><span>' + h(sub) + '</span></span>' + ic('menu') + '</button>' +
-    '</div><nav class="wrap tabs desk" aria-label="Sections">' +
-    tabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2]) + tabLabel(t) + '</a>'; }).join('') +
-    '</nav></header>' +
+    '<button class="who" data-act="menu" aria-label="Your account and settings"><span class="avatar">' + h(initials(me.name)) + '</span><span class="who-t"><b>' + h(who) + '</b><span>' + h(sub) + '</span></span></button>' +
+    '</div></header>' + side +
     '<nav class="mob-nav" aria-label="Sections">' +
-    mobileTabs.map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 18) + '<span>' + tabLabel(t, true) + '</span></a>'; }).join('') +
-    (many ? '<button data-act="more" class="' + (mobileTabs.some(function (t) { return t[0] === R.tab; }) ? '' : 'on') + '">' + ic('menu', 18) + '<span>More</span></button>' : '') +
+    bottom.map(function (t) { const b = navBadge(t[0]); return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '" aria-label="' + h(t[1]) + (b ? ', ' + b + ' new' : '') + '"><span class="mn-ic">' + ic(t[2], 20) + (b ? '<i class="mn-dot">' + (b > 9 ? '9+' : b) + '</i>' : '') + '</span><span>' + (t[3] || t[1]) + '</span></a>'; }).join('') +
+    (more ? '<a href="#/' + ME.role + '/more" class="' + (!inBottom ? 'on' : '') + '"><span class="mn-ic">' + ic('grid', 20) + '</span><span>More</span></a>' : '') +
     '</nav>';
+}
+/* the "More" page: every section as big tiles, plus settings (made for phones) */
+function morePage() {
+  const me = meObj(), nav = navFor(ME.role);
+  const tile = function (t) { const b = navBadge(t[0]); return '<a class="tile" href="#/' + ME.role + '/' + t[0] + '"><span class="tile-ic">' + ic(t[2], 22) + '</span><span>' + t[1] + '</span>' + badgeHtml(b) + '</a>'; };
+  const item = function (act, icon, label, extra) { return '<button class="tile" data-act="' + act + '"' + (extra || '') + '><span class="tile-ic">' + ic(icon, 22) + '</span><span>' + label + '</span></button>'; };
+  return '<div class="page-h"><div><h1>Everything</h1><p>' + h(ME.role === 'parent' ? 'Parent of ' + me.name : me.name) + ' · ' + ROLES[ME.role].name + '</p></div></div>' +
+    nav.groups.map(function (g) { return '<section class="more-group">' + (g[0] ? '<h2>' + g[0] + '</h2>' : '') + '<div class="tiles">' + g[1].map(tile).join('') + '</div></section>'; }).join('') +
+    '<section class="more-group"><h2>Settings</h2><div class="tiles">' +
+    (isLearner() ? item('mute-open', 'settings', 'Notifications') + item('account', 'lock', 'Account & security') : '') +
+    (ME.role === 'teacher' && me.mentorOf ? item('switch-role', 'users', 'Mentor view', ' data-role="mentor"') : '') + (ME.role === 'mentor' ? item('switch-role', 'grid', 'Teacher view', ' data-role="teacher"') : '') +
+    item('walk-open', 'phone', 'Setup guide') + item('theme', isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode') + item('clock', 'clock', 'Demo clock') +
+    (ME.role === 'student' ? '<a class="tile" href="tracker.html"><span class="tile-ic">' + ic('ext', 22) + '</span><span>Personal tracker</span></a>' : '') +
+    item('credits', 'spark', 'Credits') + item('signout', 'out', 'Log out') + '</div></section>';
 }
 function footer() {
   return '<footer class="wrap foot"><span>Present · ' + h(DB.COLLEGE.name) + ' (sample college)</span>' +
@@ -217,7 +270,7 @@ function render() {
   closeSheet();
   const R = parseRoute();
   const app = $('#app');
-  document.body.classList.remove('has-bottom');
+  document.body.classList.remove('has-bottom', 'has-side');
   if (!ME || !meObj() || R.role !== ME.role) {
     if (ME && meObj() && R.role !== ME.role) { location.replace('#/' + ME.role); return; }
     ME = null; app.innerHTML = landing(); document.title = 'Present'; afterLanding(); return;
@@ -225,11 +278,13 @@ function render() {
   const tabs = tabsFor(ME.role);
   if (!R.tab) R.tab = tabs[0][0];
   if (ME.role === 'teacher' && !DB.teachingConfirmed(ME.id) && R.tab !== 'setup') { location.replace('#/teacher/setup'); return; }
-  document.body.classList.add('has-bottom');
+  document.body.classList.add('has-bottom', 'has-side');
   const views = VIEWS[ME.role];
-  const view = (views[R.tab] || views[tabs[0][0]])(R);
+  const fn = R.tab === 'more' ? morePage : (views[R.tab] && tabDef(ME.role, R.tab)) ? views[R.tab] : views[tabs[0][0]];
+  const view = fn(R);
   app.innerHTML = header(R) + '<main class="wrap">' + view + '</main>' + footer();
-  document.title = 'Present · ' + ROLES[ME.role].name;
+  const td = tabDef(ME.role, R.tab);
+  document.title = (td ? td[1] + ' · ' : '') + 'Present';
   after(R);
 }
 function after(R) {
@@ -238,6 +293,7 @@ function after(R) {
     $$('[data-plane]').forEach(function (el) { el.style.left = el.dataset.plane; });
   });
   if ($('#seats')) updateCounts();
+  if ($('#qz-timer')) tickQuizTimer();
   if (R.tab === 'attendance' && R.arg) { const el = document.getElementById('day-' + R.arg); if (el) { el.classList.add('flash'); setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 50); } }
   if (R.tab === 'subjects' && R.arg) { const fid = R.arg.split('/')[1]; const el = fid && document.getElementById('f-' + fid); if (el) { el.classList.add('flash'); setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 50); } }
   if (R.tab === 'news' && R.arg) { const el = document.getElementById('a-' + R.arg); if (el) { el.classList.add('flash'); setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 50); } }
@@ -266,7 +322,7 @@ function landing() {
     '<div aria-hidden="true"><div class="tickboard">' + ticks + '</div><div class="tick-cap"><span>CSE 5A · PERIOD 3</span><span>30 SEATS</span></div></div></section>' +
     '<h2 style="font-size:22px;margin-top:20px" id="who">Who are you today?</h2>' +
     '<div class="roles">' + roles + '</div>' + (UI.login ? loginCard() : '') +
-    '<p class="small muted" style="margin-top:12px">College office? <button class="linkbtn" data-act="pick" data-role="admin">Sign in as the college admin</button></p>' +
+    '<p class="small muted" style="margin-top:12px">College office? <button class="linkbtn" data-act="pick" data-role="admin">College admin</button> · <button class="linkbtn" data-act="pick" data-role="accounts">Accounts office</button></p>' +
     '<div class="features">' +
     '<div class="feature"><b>Bunk runway</b><p>Every subject shows how many of the remaining classes you can miss and still finish at ' + MINP + '%.</p></div>' +
     '<div class="feature"><b>Notes in one place</b><p>Modules 1 to 5, question banks, assignments and projects, sorted by subject. No more scrolling WhatsApp.</p></div>' +
@@ -424,8 +480,8 @@ function shareGlyph() { return '<svg viewBox="0 0 16 16" width="15" height="15" 
 /* =================================================================
    INBOX + NOTIFICATIONS
    ================================================================= */
-const CATS = { attendance: ['Attendance', 'check', 'var(--bad)'], announcements: ['Announcements', 'megaphone', 'var(--accent)'], material: ['Study material', 'book', 'var(--sc2)'], assignments: ['Assignments', 'pen', 'var(--sc1)'], marks: ['Marks', 'star', 'var(--sc5)'], timetable: ['Timetable & calendar', 'cal', 'var(--sc6)'] };
-const FILTERS = [['all', 'All'], ['attendance', 'Attendance'], ['announcements', 'Announcements'], ['material', 'Subjects'], ['assignments', 'Assignments'], ['other', 'Marks & calendar']];
+const CATS = { attendance: ['Attendance', 'check', 'var(--bad)'], announcements: ['Announcements', 'megaphone', 'var(--accent)'], material: ['Study material', 'book', 'var(--sc2)'], assignments: ['Assignments', 'pen', 'var(--sc1)'], marks: ['Marks', 'star', 'var(--sc5)'], timetable: ['Timetable & calendar', 'cal', 'var(--sc6)'], exams: ['Exams', 'file', 'var(--sc3)'], fees: ['Fees', 'wallet', 'var(--sc7)'], quizzes: ['Quizzes', 'quiz', 'var(--sc4)'], doubts: ['Doubts & leave', 'pen', 'var(--sc0)'] };
+const FILTERS = [['all', 'All'], ['attendance', 'Attendance'], ['announcements', 'Announcements'], ['material', 'Subjects'], ['assignments', 'Assignments'], ['exams', 'Exams'], ['fees', 'Fees'], ['quizzes', 'Quizzes'], ['doubts', 'Doubts'], ['other', 'Marks & calendar']];
 function inboxView() {
   const st = meObj(), k = userKey();
   const all = DB.inboxFor(st);
@@ -471,6 +527,7 @@ function muteSheet() {
     row('att', 'Attendance', 'Absences (in batches) and low-attendance warnings', true) +
     row('urgent', 'Urgent announcements', 'Shown in red, kept on top until opened', true) +
     row('ann', 'Announcements', 'From the Principal, HOD and teachers', true) +
+    row('exams', 'Exams', 'Timetable, hall ticket and seat (priority)', true) +
     row('material', 'Study material', 'New notes and question banks') +
     row('assignments', 'Assignments', 'New assignments, due tomorrow (6 PM), due today (8 AM)') +
     '<div class="set-row"><span><b>Phone notifications</b><span class="small faint">' + (perm === 'granted' ? 'On for this device' : perm === 'denied' ? 'Blocked in this browser\'s settings' : perm === 'unsupported' ? 'Not supported in this browser' : 'Not turned on yet') + '</span></span>' + (perm === 'default' ? '<button class="btn sm pri" data-act="ask-notify">Turn on</button>' : perm === 'granted' ? '<button class="btn sm" data-act="test-notify">Test</button>' : '<button class="btn sm" data-act="walk-open" data-step="2">Help</button>') + '</div>';
@@ -531,11 +588,11 @@ function refreshSheet(html) { const s = $('.sheet'); if (s) s.innerHTML = html; 
 
 function menuSheet() {
   const me = meObj();
-  const tabs = tabsFor(ME.role), many = tabs.length > 5;
   const item = function (act, icon, label, extra) { return '<button class="menu-item" data-act="' + act + '"' + (extra || '') + '>' + ic(icon, 18) + '<span>' + label + '</span></button>'; };
   return sheetHead(h(ME.role === 'parent' ? 'Parent of ' + me.name : me.name), isLearner() ? me.usn + ' · ' + secLabel(me.section) : ROLES[ME.role].name + (me.dept ? ' · ' + me.dept : '')) +
-    (many ? '<div class="menu-tabs">' + tabs.slice(4).map(function (t) { return '<a class="menu-item" href="#/' + ME.role + '/' + t[0] + '">' + ic(t[2], 18) + '<span>' + t[1] + '</span></a>'; }).join('') + '</div><hr>' : '') +
-    (isLearner() ? '<a class="menu-item" href="#/' + ME.role + '/inbox">' + ic('bell', 18) + '<span>Inbox</span></a>' + item('mute-open', 'settings', 'Notification settings') + item('account', 'lock', 'Account &amp; security') : '') +
+    '<a class="menu-item" href="#/' + ME.role + '/more">' + ic('grid', 18) + '<span>All sections</span></a>' +
+    (hasInbox() ? '<a class="menu-item" href="#/' + ME.role + '/inbox">' + ic('bell', 18) + '<span>Inbox</span></a>' : '') +
+    (isLearner() ? item('mute-open', 'settings', 'Notification settings') + item('account', 'lock', 'Account &amp; security') : '') +
     (ME.role === 'teacher' && me.mentorOf ? item('switch-role', 'users', 'Switch to mentor view', ' data-role="mentor"') : '') + (ME.role === 'mentor' ? item('switch-role', 'grid', 'Switch to teacher view', ' data-role="teacher"') : '') +
     item('walk-open', 'phone', 'Setup guide') + item('theme', isDark() ? 'sun' : 'moon', isDark() ? 'Light mode' : 'Dark mode') +
     (ME.role === 'student' ? '<a class="menu-item" href="tracker.html">' + ic('ext', 18) + '<span>Personal tracker</span></a>' : '') +

@@ -20,6 +20,7 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   };
   const shot = (p, n, full) => p.screenshot({ path: OUT + '/' + n + '.png', fullPage: !!full });
   const clock = (p, m) => p.evaluate(m => { DB.setClock(m); window.dispatchEvent(new HashChangeEvent('hashchange')); }, m);
+  const nav = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(250); };
   const skipWalk = async p => { if (await p.locator('.walk').count()) await p.click('[data-act=walk-skip]'); };
   const signOut = async p => { await p.evaluate(() => document.querySelector('[data-act=menu]').click()); await p.click('.sheet [data-act=signout]'); await p.waitForTimeout(200); };
   const staffIn = async (p, role, email) => {
@@ -58,16 +59,16 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await shot(p, '06-student-home', true);
   ok(await p.locator('.rw').count() === 6, 'bunk runway shows 6 subjects');
   ok(await p.locator('.bell .badge').count() === 1, 'bell shows an unread count');
-  await p.click('a[href="#/student/subjects"]'); await p.waitForTimeout(200); await shot(p, '07-subjects', true);
+  await nav(p, '#/student/subjects'); await p.waitForTimeout(200); await shot(p, '07-subjects', true);
   await p.locator('.subj-card').first().click(); await p.waitForTimeout(300); await shot(p, '08-subject-page', true);
   await p.locator('[data-act=file-open]').first().click(); await p.waitForTimeout(500);
   ok(await p.locator('.sheet iframe.pdf').count() === 1, 'opening a file shows the PDF preview');
   await shot(p, '09-file-preview'); await p.keyboard.press('Escape');
   await p.locator('[data-act=file-offline]').first().click(); await p.waitForTimeout(300);
   ok(await p.locator('.btn.saved').count() >= 1, 'save offline marks the file');
-  await p.click('a[href="#/student/subjects"]'); await p.fill('[data-act=subj-search]', 'question bank'); await p.waitForTimeout(300);
+  await nav(p, '#/student/subjects'); await p.fill('[data-act=subj-search]', 'question bank'); await p.waitForTimeout(300);
   ok((await p.locator('.file').count()) > 3, 'library search finds question banks');
-  await p.click('a[href="#/student/inbox"]'); await p.waitForTimeout(200); await shot(p, '10-inbox', true);
+  await nav(p, '#/student/inbox'); await p.waitForTimeout(200); await shot(p, '10-inbox', true);
   const ibCount = await p.locator('.ib-item').count(); ok(ibCount > 10, 'inbox has 2 weeks of history (' + ibCount + ')');
   ok(/Delivered/.test(await p.locator('.ib-item').first().innerText()), 'inbox items show delivery time');
   await p.click('[data-act=ib-filter][data-v=attendance]'); await p.waitForTimeout(150);
@@ -75,11 +76,11 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   ok(attTitles.every(t => /Absent|Correction|below|missed/.test(t)), 'attendance filter only shows attendance');
   const absItem = p.locator('.ib-item').filter({ hasText: 'Absent' }).first();
   if (await absItem.count()) { await absItem.click(); await p.waitForTimeout(300); ok(/attendance/.test(await p.evaluate(() => location.hash)), 'tapping an absence opens attendance'); }
-  await p.click('a[href="#/student/attendance"]'); await shot(p, '11-attendance', true);
-  await p.click('a[href="#/student/marks"]'); await shot(p, '12-marks', true);
-  await p.click('a[href="#/student/targets"]'); await p.click('[data-act=tgt-mode][data-v=cgpa]'); await p.locator('[data-act=tgt]').fill('8.5'); await p.waitForTimeout(150); await shot(p, '13-targets', true);
-  await p.click('a[href="#/student/news"]'); await shot(p, '14-news', true);
-  await p.click('a[href="#/student/calendar"]'); await shot(p, '15-calendar', true);
+  await nav(p, '#/student/attendance'); await shot(p, '11-attendance', true);
+  await nav(p, '#/student/marks'); await shot(p, '12-marks', true);
+  await nav(p, '#/student/targets'); await p.click('[data-act=tgt-mode][data-v=cgpa]'); await p.locator('[data-act=tgt]').fill('8.5'); await p.waitForTimeout(150); await shot(p, '13-targets', true);
+  await nav(p, '#/student/news'); await shot(p, '14-news', true);
+  await nav(p, '#/student/calendar'); await shot(p, '15-calendar', true);
   await p.evaluate(() => document.querySelector('[data-act=menu]').click()); await p.click('.sheet [data-act=account]'); await shot(p, '16-account'); await p.keyboard.press('Escape');
   await signOut(p);
 
@@ -122,20 +123,21 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await p.locator('.seat').nth(1).click(); await p.locator('.seat').nth(7).click();
   await shot(p, '22-take', true);
   await p.click('#pub'); await p.waitForTimeout(300);
-  ok(/absence notifications go out at/.test(await p.locator('#toast').innerText()), 'publishing tells when absences go out');
+  ok(/notifications go out at/.test(await p.locator('#toast').innerText()), 'publishing tells when absences go out');
   // upload notes to both sections
-  await p.click('a[href="#/teacher/library"]'); await p.waitForTimeout(200);
+  await nav(p, '#/teacher/library'); await p.waitForTimeout(200);
   await p.click('[data-act=up-mod][data-v="5"]'); await p.fill('#up-note', 'Revised for Test 3');
   await shot(p, '23-upload', true);
   await p.click('[data-act=up-go]'); await p.waitForTimeout(400);
   // announce to own class
-  await p.click('a[href="#/teacher/announce"]'); await p.waitForTimeout(200);
+  await nav(p, '#/teacher/announce'); await p.waitForTimeout(200);
+  for (let i = 0; i < 8 && await p.locator('[data-act=ann-pick]:not(:checked)').count(); i++) { await p.locator('[data-act=ann-pick]:not(:checked)').first().click(); await p.waitForTimeout(200); }
   await p.fill('#ann-title', 'Lab records due Thursday'); await p.fill('#ann-body', 'Bring your signed lab records.');
   await p.click('[data-act=ann-opt][data-k=urgent]'); await p.fill('#ann-title', 'Lab records due Thursday'); await p.fill('#ann-body', 'Bring your signed lab records.');
   await p.click('[data-act=ann-post]'); await p.waitForTimeout(300);
   ok(/Posted/.test(await p.locator('#toast').innerText()), 'teacher announcement posts');
   await shot(p, '24-announce', true);
-  await p.click('a[href="#/teacher/myclass"]'); await shot(p, '25-myclass', true);
+  await nav(p, '#/teacher/myclass'); await shot(p, '25-myclass', true);
   await signOut(p);
 
   // the absent student: sees the absence on the attendance page at once, notification at the batch
@@ -147,7 +149,7 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await p.evaluate(() => window.dispatchEvent(new Event('focus')));
   const after = await p.evaluate(() => DB.inboxFor(DB.student(JSON.parse(localStorage.getItem('present.demo.session')).usn)).filter(i => /Absent today/.test(i.title) && i.delivered.startsWith(DB.today())).length);
   ok(after > before, 'absence reaches the inbox at the batch time (' + batch + ')');
-  await p.click('a[href="#/student/inbox"]'); await p.waitForTimeout(200);
+  await nav(p, '#/student/inbox'); await p.waitForTimeout(200);
   const txt = await p.locator('main').innerText();
   ok(/Lab records due Thursday/.test(txt), 'teacher announcement is in the student inbox at once');
   ok(/Module 5 notes/.test(txt), 'new upload is in the student inbox');
@@ -181,13 +183,13 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   const flagUsn = await p.evaluate(() => DB.flagsAll()[0].usn);
   const ctEmail = await p.evaluate(u => DB.classTeacherOf(DB.student(u).section).email, flagUsn);
   const hodEmail = await p.evaluate(u => DB.hodOf(DB.student(u).dept).email, flagUsn);
-  await p.click('a[href="#/mentor/flags"]'); await p.waitForTimeout(200);
+  await nav(p, '#/mentor/flags'); await p.waitForTimeout(200);
   ok(await p.locator('.flag').count() >= 2, 'mentor flags page lists own flags');
   await signOut(p);
   // class teacher acknowledges
   await staffIn(p, 'teacher', ctEmail); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
   ok(await p.locator('.tab-badge').count() >= 1, 'class teacher sees a flag badge');
-  await p.click('.tabs.desk a[href="#/teacher/myclass"]'); await p.waitForTimeout(300);
+  await nav(p, '#/teacher/myclass'); await p.waitForTimeout(300);
   ok(/Flags from mentors/.test(await p.locator('main').innerText()) && (await p.locator('main').innerText()).includes(tname), 'class teacher sees the new flag in My class');
   const fid = await p.evaluate(() => DB.flagsAll()[0].id);
   await p.fill('#fr-' + fid, 'Called the parents; they will make sure of the bus.'); await p.click(`[data-act=flag-upd][data-id="${fid}"][data-status=ack]`); await p.waitForTimeout(300);
@@ -196,7 +198,7 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await signOut(p);
   // HOD resolves
   await staffIn(p, 'hod', hodEmail);
-  await p.click('.tabs.desk a[href="#/hod/flags"]'); await p.waitForTimeout(300);
+  await nav(p, '#/hod/flags'); await p.waitForTimeout(300);
   ok((await p.locator('main').innerText()).includes(tname), 'HOD sees the flag');
   await p.click(`[data-act=flag-upd][data-id="${fid}"][data-status=resolved]`); await p.waitForTimeout(300);
   ok(await p.evaluate(() => DB.flagsAll()[0].status) === 'resolved', 'HOD resolved the flag');
@@ -206,18 +208,133 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await staffIn(p, 'teacher', 'kavya.shetty@dit.demo'); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
   await p.evaluate(() => document.querySelector('[data-act=menu]').click()); await p.click('.sheet [data-act=switch-role]'); await p.waitForTimeout(300);
   ok(/#\/mentor/.test(await p.evaluate(() => location.hash)), 'teacher switches to mentor view');
-  await p.click('.tabs.desk a[href="#/mentor/flags"]'); await p.waitForTimeout(200);
+  await nav(p, '#/mentor/flags'); await p.waitForTimeout(200);
   ok(/Resolved/.test(await p.locator('main').innerText()), 'mentor sees the flag resolved');
+  await signOut(p);
+
+
+  /* ---------------- v3: quizzes, exams, fees, doubts, leave, feedback, edits, pardons ---------------- */
+  await clock(p, 11 * 60 + 40);
+  await learnerIn(p, 'student', usns.pre, '1234'); await skipWalk(p); await p.waitForTimeout(400);
+  ok(await p.locator('.quick .qa').count() === 8, 'student Home has quick actions');
+  await nav(p, '#/student/quizzes'); await shot(p, '90-quizzes', true);
+  ok(await p.locator('.qz-item').count() === 2, 'student sees the 2 sample quizzes');
+  ok(/Result ready|\d/.test(await p.locator('.qz-item').first().innerText()), 'closed quiz shows a result');
+  await nav(p, '#/student/quizzes/qz2');
+  if (await p.locator('[data-act=qz-start]').count()) { await p.click('[data-act=qz-start]'); await p.waitForTimeout(300); }
+  ok(await p.locator('#qz-timer').count() === 1, 'quiz runner shows a timer');
+  for (let i = 0; i < 3; i++) {
+    if (await p.locator('.qz-opt').count()) await p.locator('.qz-opt').first().click(); else { await p.fill('#qz-num', '12'); await p.locator('#qz-num').dispatchEvent('change'); }
+    await p.waitForTimeout(150); await p.click('.qz-nav [data-act=qz-go]:last-child'); await p.waitForTimeout(150);
+  }
+  await shot(p, '91-quiz-runner');
+  await p.reload(); await p.waitForTimeout(500);
+  ok(/3 of 20 answered/.test(await p.locator('main').innerText()), 'quiz resumes after a reload with answers kept');
+  await p.locator('.pal-card summary').click(); await p.click('.pal-card [data-act=qz-submit]'); await p.waitForTimeout(400);
+  ok(await p.locator('.qz-score-big').count() === 1, 'result shows straight after submitting (practice quiz)');
+  await shot(p, '92-quiz-result', true);
+  await nav(p, '#/student/exams'); await shot(p, '93-exams', true);
+  ok(await p.locator('.hall .seat-big').count() === 1, 'hall ticket with seat shows');
+  await nav(p, '#/student/fees'); await shot(p, '94-fees', true);
+  ok(/Updated .* by Accounts/.test(await p.locator('main').innerText()), 'fees show when and who last updated them');
+  const feeBefore = await p.evaluate(() => DB.feesOf(DB.student(JSON.parse(localStorage.getItem('present.demo.session')).usn)).filter(f => f.head === 'Bus fee')[0].paid);
+  await nav(p, '#/student/requests');
+  await p.click('[data-act=doubt-new]'); await p.waitForTimeout(200);
+  await p.fill('.sheet textarea[name=text]', 'Why is BCNF stricter than 3NF?');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAKklEQVR4nGNgGAWjYBSMglEwCkbBKBgFo2AUjIJRMApGwSgYBaNgFAwXAAAu4AAB8z3mIwAAAABJRU5ErkJggg==', 'base64');
+  await p.setInputFiles('.sheet input[data-act=photo-pick]', { name: 'doubt.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(400);
+  ok(await p.locator('.sheet .photo-drop img').count() === 1, 'doubt photo is attached after shrinking');
+  const doubtTeacher = await p.locator('.sheet select[name=teacher]').inputValue();
+  await p.click('.sheet button[type=submit]'); await p.waitForTimeout(300);
+  ok(/Why is BCNF stricter/.test(await p.locator('main').innerText()), 'doubt is listed as open');
+  await p.click('[data-act=leave-new]'); await p.waitForTimeout(200);
+  await p.fill('.sheet textarea[name=reason]', 'Cousin\'s wedding; class teacher gave permission.');
+  await p.click('.sheet button[type=submit]'); await p.waitForTimeout(200);
+  ok(/tick the box/.test(await p.locator('#leave-err').innerText()), 'leave note needs the disclaimer ticked');
+  await p.check('.sheet input[name=ack]'); await p.click('.sheet button[type=submit]'); await p.waitForTimeout(300);
+  ok(/Waiting for teacher/.test(await p.locator('main').innerText()), 'leave note waits for teacher confirmation');
+  await shot(p, '95-requests', true);
+  await nav(p, '#/student/feedback');
+  const fbForm = p.locator('form[data-form=feedback]').first();
+  for (let j = 0; j < 4; j++) await fbForm.locator('input[name=q' + j + '][value="4"]').check({ force: true });
+  await fbForm.locator('button[type=submit]').click(); await p.waitForTimeout(300);
+  ok(await p.locator('.fb-card.done').count() === 1, 'feedback sent anonymously');
+  await shot(p, '96-feedback', true);
+  await signOut(p);
+  // the teacher answers the doubt from one inbox
+  const tEmail = await p.evaluate(id => DB.staff(id).email, doubtTeacher);
+  await staffIn(p, 'teacher', tEmail); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
+  ok(await p.locator('.bell .badge').count() === 1, 'teacher has an inbox badge');
+  await nav(p, '#/teacher/inbox'); await shot(p, '97-teacher-inbox', true);
+  const did = await p.evaluate(() => DB.doubts(d => /BCNF/.test(d.text))[0].id);
+  await p.fill('#dr-' + did, 'BCNF needs every determinant to be a key; 3NF allows a few exceptions.'); await p.click(`[data-act=doubt-reply][data-id="${did}"]`); await p.waitForTimeout(200);
+  ok(await p.evaluate(id => DB.doubts(d => d.id === id)[0].status, did) === 'answered', 'teacher answered the doubt');
+  // a new quiz from the text format
+  await nav(p, '#/teacher/quizzes/new'); await p.click('[data-act=qz-sample]'); await p.waitForTimeout(200);
+  ok(/20 questions read/.test(await p.locator('main').innerText()), 'sample question bank imports 20 questions');
+  await p.fill('#qz-title', 'Test quiz from e2e'); await p.click('[data-act=qz-publish]'); await p.waitForTimeout(300);
+  ok((await p.locator('main').innerText()).includes('Test quiz from e2e'), 'teacher publishes a quiz');
+  await nav(p, '#/teacher/quizzes/qz1'); await p.waitForTimeout(200); await shot(p, '98-quiz-report', true);
+  ok(await p.locator('.rev.wrong').count() >= 1, 'report flags questions most students got wrong');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=qz-csv]')]);
+  ok(/results\.csv$/.test(dl.suggestedFilename()), 'quiz results export to CSV');
+  // edit a past class: a reason is required and recorded
+  await nav(p, '#/teacher/classes');
+  await p.locator('section:has-text("Edit an earlier class") .sess').first().click(); await p.waitForTimeout(300);
+  await p.locator('.seat').nth(2).click(); await p.click('#pub'); await p.waitForTimeout(200);
+  ok(/Add a reason/.test(await p.locator('#toast').innerText()), 'editing a past class asks for a reason');
+  await p.fill('#edit-reason', 'Student was at the sports meet with permission'); await p.click('#pub'); await p.waitForTimeout(300);
+  await nav(p, '#/teacher/records'); await shot(p, '99-records', true);
+  ok(/sports meet/.test(await p.locator('main').innerText()), 'edit shows in the attendance records with its reason');
+  await signOut(p);
+  // HOD excuses absences (pardon)
+  await staffIn(p, 'hod', 'hod.cse@dit.demo');
+  await nav(p, '#/hod/records'); await p.fill('[data-act=pd-search]', usns.pre); await p.waitForTimeout(250);
+  await p.locator('[data-act=pd-pick]').first().click(); await p.waitForTimeout(200);
+  const nAbs = await p.locator('[data-pd]:not([disabled])').count();
+  if (nAbs) { await p.locator('[data-pd]:not([disabled])').first().check(); await p.fill('#pd-reason', 'Hospitalised; medical certificate submitted'); await p.click('[data-act=pd-save]'); await p.waitForTimeout(300); }
+  ok(!nAbs || /Hospitalised/.test(await p.locator('main').innerText()), 'HOD excuses an absence and it is recorded');
+  await nav(p, '#/hod/feedback'); await p.click('[data-act=fb-toggle]'); await p.waitForTimeout(200);
+  ok(/Closed/.test(await p.locator('main .pill').first().innerText()), 'HOD closes the feedback window');
+  await p.click('[data-act=fb-toggle]'); await p.waitForTimeout(200);
+  await signOut(p);
+  // Accounts uploads fees
+  await p.click('[data-act=pick][data-role=accounts]'); await p.fill('#lg-email', 'accounts@dit.demo'); await p.fill('#lg-pass', 'Accounts@123'); await p.click('.login-form button[type=submit]'); await p.waitForTimeout(400); await skipWalk(p);
+  await p.fill('#fee-paste', 'USN,Fee head,Amount,Paid,Due date\n' + usns.pre + ',Bus fee,18000,18000,2026-12-05\nNOTAUSN,Bus fee,18000,0,2026-12-05\n');
+  await p.click('[data-act=fee-read]'); await p.waitForTimeout(200);
+  ok(/1<\/b> unknown USN|unknown USN/.test(await p.locator('main').innerHTML()), 'fee preview flags unknown USNs');
+  await shot(p, '100-fee-preview', true);
+  await p.click('[data-act=fee-save]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(u => DB.feesOf(DB.student(u)).filter(f => f.head === 'Bus fee')[0].paid, usns.pre) === 18000, 'fee upload updates the student');
+  ok(feeBefore !== undefined, 'student fee read before upload');
+  await signOut(p);
+  // class teacher changes the exam timetable; student gets a priority notice with what changed
+  const ctMail = await p.evaluate(u => DB.classTeacherOf(DB.student(u).section).email, usns.pre);
+  await staffIn(p, 'teacher', ctMail); if (/setup/.test(await p.evaluate(() => location.hash))) { await p.click('[data-act=setup-save]'); await p.waitForTimeout(200); }
+  await nav(p, '#/teacher/exams'); await p.locator('[data-act=ex-row][data-k=date]').first().fill('2026-12-22'); await p.locator('[data-act=ex-row][data-k=date]').first().dispatchEvent('change');
+  await p.click('[data-act=ex-save]'); await p.waitForTimeout(300); await shot(p, '101-exam-upload', true);
+  await nav(p, '#/teacher/inbox');
+  const lid = await p.evaluate(() => (DB.leaves(l => l.status === 'pending' && /Cousin/.test(l.reason))[0] || {}).id);
+  if (lid) { await p.click(`[data-act=leave-ok][data-id="${lid}"]`); await p.waitForTimeout(200); }
+  ok(!lid || await p.evaluate(id => DB.leaves(l => l.id === id)[0].status, lid) === 'confirmed', 'class teacher confirms the leave note');
+  await signOut(p);
+  await learnerIn(p, 'student', usns.pre, '1234'); await skipWalk(p);
+  await nav(p, '#/student/inbox'); await p.waitForTimeout(200);
+  const ib = await p.locator('main').innerText();
+  ok(/Exam timetable updated/.test(ib) && /moved from/.test(ib), 'student gets the exam change with what changed');
+  ok(/Fee recorded: Bus fee/.test(ib), 'student gets "Fee recorded"');
+  ok(/Doubt answered/.test(ib), 'student gets the doubt answer');
+  ok(/Leave note teacher-confirmed/.test(ib), 'student sees the leave note confirmed');
   await signOut(p);
 
   // HOD
   await staffIn(p, 'hod', 'hod.cse@dit.demo');
   await shot(p, '30-hod', true);
   await p.locator('.heat .cell').nth(2).click(); await p.waitForTimeout(300); await shot(p, '31-hod-sheet'); await p.keyboard.press('Escape');
-  await p.click('a[href="#/hod/teachers"]'); await shot(p, '32-hod-teachers', true);
+  await nav(p, '#/hod/teachers'); await shot(p, '32-hod-teachers', true);
   await p.locator('[data-act=hod-edit]').nth(1).click(); await p.locator('[data-act=hod-tick]').first().click(); await p.click('[data-act=hod-save]'); await p.waitForTimeout(200);
-  await p.click('a[href="#/hod/timetable"]'); await p.click('[data-act=tt-start]'); await p.locator('[data-act=tt-cell]').first().selectOption({ index: 2 }); await p.click('[data-act=tt-preview]'); await p.click('[data-act=tt-submit]'); await p.waitForTimeout(200);
-  await p.click('a[href="#/hod/announce"]'); await shot(p, '33-hod-announce', true);
+  await nav(p, '#/hod/timetable'); await p.click('[data-act=tt-start]'); await p.locator('[data-act=tt-cell]').first().selectOption({ index: 2 }); await p.click('[data-act=tt-preview]'); await p.click('[data-act=tt-submit]'); await p.waitForTimeout(200);
+  await nav(p, '#/hod/announce'); await shot(p, '33-hod-announce', true);
   ok((await p.locator('[data-act=ann-mode]').allInnerTexts()).join('|') === 'Whole department|A semester|Sections', 'HOD can reach department, semester or sections');
   ok(!(await p.locator('main').innerText()).includes('ECE 3A'), 'HOD cannot pick another department\'s sections');
   await signOut(p);
@@ -225,8 +342,8 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   // Principal
   await staffIn(p, 'principal', 'principal@dit.demo');
   await shot(p, '40-principal', true);
-  await p.click('a[href="#/principal/approvals"]'); await p.click('[data-act=tt-decide][data-ok="1"]'); await p.waitForTimeout(200);
-  await p.click('a[href="#/principal/announce"]'); await p.waitForTimeout(200);
+  await nav(p, '#/principal/approvals'); await p.click('[data-act=tt-decide][data-ok="1"]'); await p.waitForTimeout(200);
+  await nav(p, '#/principal/announce'); await p.waitForTimeout(200);
   ok((await p.locator('[data-act=ann-mode]').allInnerTexts()).length === 4, 'Principal has whole college, branches, semester and sections');
   await p.fill('#ann-title', 'Rain holiday tomorrow'); await p.fill('#ann-body', 'The college is closed tomorrow due to heavy rain.'); await p.click('[data-act=ann-post]'); await p.waitForTimeout(200);
   await shot(p, '41-principal-announce', true);
@@ -242,8 +359,8 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
   await p.click('[data-act=imp-paste]'); await p.waitForTimeout(200); await shot(p, '51-import');
   ok(/Left out for privacy/.test(await p.locator('.sheet').innerText()), 'import drops sensitive columns');
   await p.click('[data-act=imp-go]'); await p.waitForTimeout(200);
-  await p.click('a[href="#/admin/breaks"]'); await p.locator('[data-act=end-batch][data-d="4"]').selectOption('960'); await shot(p, '52-breaks', true);
-  await p.click('a[href="#/admin/acal"]'); await p.fill('#cal-l', 'Heavy rain holiday'); await p.click('[data-act=cal-save]'); await p.waitForTimeout(200); await shot(p, '53-acal', true);
+  await nav(p, '#/admin/breaks'); await p.locator('[data-act=end-batch][data-d="4"]').selectOption('960'); await shot(p, '52-breaks', true);
+  await nav(p, '#/admin/acal'); await p.fill('#cal-l', 'Heavy rain holiday'); await p.click('[data-act=cal-save]'); await p.waitForTimeout(200); await shot(p, '53-acal', true);
   await signOut(p);
   // the reset student now has to set a new PIN
   await p.click('.role[data-role=student]'); await p.fill('#lg-usn', usns.any); await p.click('.login-form button[type=submit]');
@@ -270,7 +387,13 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
       ok(sw <= dev.viewport.width, n + ' ' + t + ': no sideways scroll (' + sw + ')');
       await shot(m, '73-' + n + '-' + t, true);
     }
-    await m.click('.mob-nav [data-act=more]').catch(() => {}); await m.waitForTimeout(200); await shot(m, '74-' + n + '-more');
+    await m.click('.mob-nav a[href="#/student/more"]'); await m.waitForTimeout(250); await shot(m, '74-' + n + '-more', true);
+    ok(await m.locator('.tile').count() >= 14, n + ': More page lists every section as tiles');
+    ok(await m.evaluate(() => document.documentElement.scrollWidth) <= dev.viewport.width, n + ' more: no sideways scroll');
+    await m.click('.tile[href="#/student/quizzes"]'); await m.waitForTimeout(250);
+    ok(/quizzes/.test(await m.evaluate(() => location.hash)), n + ': a tile opens its section');
+    await m.goto(BASE + '#/student/home'); await m.waitForTimeout(300);
+    ok(await m.locator('.quick .qa').count() === 8, n + ': Home has 8 one-tap shortcuts');
     await m.keyboard.press('Escape');
     await signOut(m);
     await staffIn(m, 'teacher', 'kavya.shetty@dit.demo'); await m.click('[data-act=setup-save]'); await m.waitForTimeout(200);

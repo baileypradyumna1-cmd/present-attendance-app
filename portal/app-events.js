@@ -105,9 +105,11 @@ document.addEventListener('click', function (e) {
       if (!DB.canCorrect(s)) { toast('Corrections closed at the day\'s last batch'); break; }
       const absent = Object.keys(UI.take.marks).filter(function (u) { return UI.take.marks[u] === 'a'; });
       const was = DB.sessionVersions(s.section, s.date, s.c).length;
-      DB.saveSession(s, absent, meObj().name); UI.take = null;
+      const reason = $('#edit-reason') ? $('#edit-reason').value.trim() : '';
+      if (was && !reason) { toast('Add a reason for the change. It goes in the edit record.'); $('#edit-reason').focus(); $('#edit-reason').classList.add('err'); break; }
+      DB.saveSession(s, absent, meObj().name, reason); UI.take = null;
       const dl = DB.deliveryFor(DB.now()).at;
-      toast((was ? 'Correction published. ' : 'Published · ' + absent.length + ' absent. ') + 'Students see it now; absence notifications go out at ' + stTime(dl) + '.');
+      toast((was ? 'Change saved and recorded. ' : 'Published · ' + absent.length + ' absent. ') + 'Students see it now; notifications go out at ' + stWhen(dl) + '.');
       go('#/' + ME.role + '/classes'); break;
     }
     case 'up-kind': readUpForm(); UI.up.kind = el.dataset.v; render(); break;
@@ -135,6 +137,88 @@ document.addEventListener('click', function (e) {
     }
     case 'mfilter': UI.mFilter = el.dataset.v; render(); break;
     case 'stu-sheet': openSheet(studentSheet(el.dataset.usn)); break;
+    /* quizzes (students) */
+    case 'qz-start': { const q = DB.quiz(el.dataset.id); DB.startAttempt(q, ME.usn); UI.qzIdx = 0; toast('Started. The timer is running.'); render(); window.scrollTo(0, 0); break; }
+    case 'qz-pick': {
+      const q = DB.quiz(parseRoute().arg), qq = q.questions.filter(function (x) { return x.id === el.dataset.q; })[0], i = +el.dataset.i;
+      const a = DB.attemptOf(q, ME.usn); let v = a.answers[qq.id];
+      if (qq.type === 'multi') { v = (v || []).slice(); const k = v.indexOf(i); if (k >= 0) v.splice(k, 1); else v.push(i); } else v = i;
+      DB.saveAnswer(q, ME.usn, qq.id, v); const y = window.scrollY; render(); window.scrollTo(0, y); flashSaved(); buzz(); break;
+    }
+    case 'qz-go': { saveNumAnswer(); UI.qzIdx = +el.dataset.i; render(); const c = $('.qz-card'); if (c) c.scrollIntoView({ block: 'start' }); break; }
+    case 'qz-submit': {
+      saveNumAnswer();
+      const q = DB.quiz(el.dataset.id), a = DB.attemptOf(q, ME.usn), left = q.questions.filter(function (x) { const v = a.answers[x.id]; return v === undefined || v === '' || (Array.isArray(v) && !v.length); }).length;
+      if (!confirm(left ? left + ' question' + (left > 1 ? 's are' : ' is') + ' unanswered. Submit anyway?' : 'Submit your answers? You can\'t change them after this.')) break;
+      DB.submitAttempt(q, ME.usn, false); toast('Submitted.'); render(); window.scrollTo(0, 0); break;
+    }
+    /* quizzes (staff) */
+    case 'qz-sample': readQuizForm(); UI.qzDraft.text = DB.SAMPLE_Q1; if (!UI.qzDraft.title) UI.qzDraft.title = 'Aptitude practice 3'; render(); break;
+    case 'qz-check': readQuizForm(); render(); toast(DB.parseQuestions(UI.qzDraft.text).questions.length + ' questions read'); break;
+    case 'qz-purpose': readQuizForm(); UI.qzDraft.purpose = el.dataset.v; render(); break;
+    case 'qz-res': readQuizForm(); UI.qzDraft.results = el.dataset.v; render(); break;
+    case 'qz-publish': publishQuiz(); break;
+    case 'qz-student': openSheet(quizStudentSheet(el.dataset.usn)); break;
+    case 'qz-csv': {
+      const R = UI.qzReport;
+      download(R.q.title.replace(/\W+/g, '-').toLowerCase() + '-results.csv', csv([['Rank', 'USN', 'Name', 'Section', 'Score', 'Out of', 'Right', 'Wrong', 'Skipped', 'Tab switches', 'Strong topics', 'Weak topics']].concat(R.r.rows.map(function (x, i) { return [i + 1, x.st.usn, x.st.name, secLabel(x.st.section), x.g.score, x.g.max, x.g.right, x.g.wrong, x.g.skip, x.a.tabs || 0, x.g.strong.join('; '), x.g.weak.join('; ')]; }))));
+      break;
+    }
+    /* exams */
+    case 'dl-hall': download('hall-ticket-' + meObj().usn + '.pdf', examPDF(meObj(), 'hall')); break;
+    case 'dl-examtt': download('exam-timetable-' + meObj().section + '.pdf', examPDF(meObj(), 'tt')); break;
+    case 'ex-sec': UI.exSec = el.dataset.v; UI.exRows = null; render(); break;
+    case 'ex-add': UI.exRows.rows.push({ date: '2026-12-21', time: '9:30 – 10:30', subj: DB.sectionSubjects(UI.exSec)[0].id }); render(); break;
+    case 'ex-del': UI.exRows.rows.splice(+el.dataset.i, 1); render(); break;
+    case 'ex-save': {
+      const rows = UI.exRows.rows.filter(function (r) { return r.date && r.subj; });
+      if (!rows.length) { toast('Add at least one exam'); break; }
+      const ch = DB.setExamTT(UI.exSec, rows, ME.id); UI.exRows = null;
+      toast('Published to ' + secLabel(UI.exSec) + (ch.length ? '. Students see what changed: ' + ch.length + ' change' + (ch.length > 1 ? 's' : '') : '') + '.'); render(); break;
+    }
+    case 'hall-template': download('hall-tickets-' + UI.exSec + '.csv', csv([['USN', 'Hall ticket', 'Room', 'Seat']].concat(DB.sectionStudents(UI.exSec).map(function (s) { const x = DB.hallOf(s) || {}; return [s.usn, x.no || '', x.room || '', x.seat || '']; })))); break;
+    case 'hall-import': {
+      const rows = parseCSV(($('#hall-paste').value || '').replace(/^\uFEFF/, '')).filter(function (r) { return r[0] && !/usn/i.test(r[0]); }).map(function (r) { return { usn: (r[0] || '').trim().toUpperCase(), no: (r[1] || '').trim(), room: (r[2] || '').trim(), seat: (r[3] || '').trim() }; });
+      const bad = rows.filter(function (r) { const st = DB.student(r.usn); return !st || (ME.role !== 'admin' && st.section !== UI.exSec) || !r.no || !r.room || !r.seat; });
+      const good = rows.filter(function (r) { return bad.indexOf(r) < 0; });
+      if (!good.length) { toast(rows.length ? 'No valid rows. Check the USNs belong to ' + secLabel(UI.exSec) + '.' : 'Paste or open a CSV first'); break; }
+      const n = DB.setHall(good, ME.id);
+      toast(n + ' student' + (n === 1 ? '' : 's') + ' updated and notified' + (bad.length ? '; ' + bad.length + ' row' + (bad.length > 1 ? 's' : '') + ' skipped' : '')); render(); break;
+    }
+    /* fees */
+    case 'fee-read': { const t = $('#fee-paste').value; if (!t.trim()) { toast('Paste the rows or open a file'); break; } const rows = parseFeeRows(t); UI.feePrev = { rows: rows, p: DB.previewFees(rows), file: 'pasted rows' }; render(); break; }
+    case 'fee-cancel': UI.feePrev = null; render(); break;
+    case 'fee-save': { const n = DB.applyFees(UI.feePrev.rows, UI.feePrev.file, ME.id); UI.feePrev = null; toast('Saved. ' + n + ' payment' + (n === 1 ? '' : 's') + ' recorded and students notified.'); render(); break; }
+    case 'fee-template': download('fees-current.csv', csv([['USN', 'Fee head', 'Amount', 'Paid', 'Due date']].concat([].concat.apply([], DB.students().map(function (st) { return DB.feesOf(st).map(function (f) { return [st.usn, f.head, f.amount, f.paid, f.due]; }); }))))); break;
+    case 'fee-student': {
+      const st = DB.student(el.dataset.usn);
+      openSheet(sheetHead(h(st.name), st.usn + ' · ' + secLabel(st.section)) + stackTable([['Head', ''], ['Amount', 'r'], ['Paid', 'r'], ['Due', ''], ['Status', '']], DB.feesOf(st).map(function (f) { const s = feeStatus(f); return { cells: [h(f.head), DB.money(f.amount), DB.money(f.paid), DB.fmtShort(f.due), '<span class="pill ' + s[0] + ' sm">' + s[1] + '</span>'] }; })));
+      break;
+    }
+    /* leave notes, doubts, photos */
+    case 'leave-new': delete UI.photos.leave; openSheet(leaveSheet()); break;
+    case 'doubt-new': delete UI.photos.doubt; openSheet(doubtSheet(el.dataset.subj)); break;
+    case 'photo-clear': { delete UI.photos[el.dataset.k]; const lab = el.parentNode.querySelector('.photo-drop'); if (lab) { lab.innerHTML = ic('photo') + ' Add a photo (optional)<input type="file" accept="image/*" data-act="photo-pick" data-k="' + el.dataset.k + '" hidden>'; } el.remove(); break; }
+    case 'photo-big': openSheet(sheetHead('Photo') + '<img class="big-photo" src="' + h(el.dataset.src) + '" alt="Photo">'); break;
+    case 'leave-ok': case 'leave-no': { const n = $('#ln-' + el.dataset.id); DB.decideLeave(el.dataset.id, a === 'leave-ok', ME.id, n ? n.value.trim() : ''); toast(a === 'leave-ok' ? 'Confirmed. The student sees "Teacher-confirmed".' : 'Marked as not confirmed'); render(); break; }
+    case 'doubt-reply': { const t = $('#dr-' + el.dataset.id).value.trim(); if (!t) { toast('Type your answer first'); break; } DB.replyDoubt(el.dataset.id, t, 'answered', ME.id); toast('Answer sent to the student\'s inbox'); render(); break; }
+    case 'doubt-close': DB.replyDoubt(el.dataset.id, '', 'closed', ME.id || ME.usn); toast('Closed'); render(); break;
+    case 'sib-filter': UI.sibF = el.dataset.v; render(); break;
+    /* feedback */
+    case 'fb-toggle': { const me = meObj(), w = DB.fbWindow(me.dept); DB.setFbWindow(me.dept, !w.open, ME.id); toast(w.open ? 'Feedback window closed' : 'Feedback window opened. Students and teachers are told.'); render(); break; }
+    case 'fb-view': openSheet(sheetHead(h(DB.staff(el.dataset.id).name), 'Anonymous student feedback') + fbSummaryHtml(el.dataset.id)); break;
+    /* attendance records + pardons */
+    case 'pd-pick': UI.pdUsn = el.dataset.usn; render(); break;
+    case 'pd-clear': UI.pdUsn = null; render(); break;
+    case 'pd-save': {
+      const st = DB.student(UI.pdUsn), abs = DB.absencesOf(st);
+      const items = $$('[data-pd]').filter(function (c) { return c.checked && !c.disabled; }).map(function (c) { return abs[+c.dataset.pd]; });
+      const reason = $('#pd-reason').value.trim();
+      if (!items.length) { toast('Tick the absences to excuse'); break; }
+      if (!reason) { toast('A reason is needed; it is saved with the record'); $('#pd-reason').focus(); break; }
+      if (!confirm('Excuse ' + items.length + ' absence' + (items.length > 1 ? 's' : '') + ' for ' + st.name + '? This is saved with your name and can\'t be hidden.')) break;
+      DB.pardon(st.usn, items, reason, ME.id); toast('Excused and recorded'); render(); break;
+    }
     /* mentor */
     case 'switch-role': closeSheet(); ME.role = el.dataset.role; lsSet(LS_SESSION, JSON.stringify(ME)); UI.mFilter = 'risk'; go('#/' + ME.role); window.scrollTo(0, 0); toast(ME.role === 'mentor' ? 'Mentor view' : 'Teacher view'); break;
     case 'mnote-add': { const t = $('#mnote-txt').value.trim(); if (!t) { toast('Write the note first'); break; } DB.addMNote(el.dataset.usn, t, ME.id); toast('Note saved'); rerenderKeepFocus('#mnote-txt'); break; }
@@ -209,6 +293,24 @@ document.addEventListener('submit', function (e) {
     catch (err) { return loginErr({ hint: 'Add a hint.', hintpin: 'The hint can\'t contain the PIN.', claimed: 'This account was just set up. Sign in with its PIN.', pin: 'Choose a 4-digit PIN.' }[err.message] || 'Something went wrong.'); }
     toast('PIN set. Welcome to Present!'); signIn({ role: L.role, usn: DB.student(L.usn).usn });
   } else if (kind === 'ann') { postAnnouncement(); }
+  else if (kind === 'leave') {
+    const err = $('#leave-err');
+    if (!f.reason.value.trim()) { err.textContent = 'Write the reason.'; return; }
+    if (f.to.value < f.from.value) { err.textContent = 'The end date is before the start date.'; return; }
+    if (!f.ack.checked) { err.textContent = 'Please tick the box to confirm you will still hand in the official letter.'; return; }
+    DB.addLeave({ from: f.from.value, to: f.to.value, reason: f.reason.value.trim(), teacher: f.teacher.value, photo: UI.photos.leave || null }, ME.usn);
+    toast('Sent to ' + DB.staff(f.teacher.value).name); delete UI.photos.leave; closeSheet(); render();
+  } else if (kind === 'doubt') {
+    const err = $('#doubt-err');
+    if (!f.text.value.trim()) { err.textContent = 'Type your question.'; return; }
+    try { DB.addDoubt({ subj: f.subj.value, teacher: f.teacher.value, text: f.text.value.trim(), photo: UI.photos.doubt || null }, ME.usn); } catch (x) { err.textContent = x.message; return; }
+    toast('Sent to ' + DB.staff(f.teacher.value).name + '. The answer comes to your inbox.'); delete UI.photos.doubt; closeSheet(); render();
+  } else if (kind === 'feedback') {
+    const r = DB.FB_QS.map(function (_, j) { const x = f.querySelector('input[name=q' + j + ']:checked'); return x ? +x.value : null; });
+    if (r.some(function (x) { return x === null; })) { toast('Rate all four questions'); return; }
+    try { DB.submitFeedback(ME.usn, f.dataset.tid, r, f.comment.value.trim()); } catch (x) { toast(x.message); return; }
+    toast('Thank you. Sent anonymously.'); render();
+  }
 });
 
 document.addEventListener('input', function (e) {
@@ -219,6 +321,9 @@ document.addEventListener('input', function (e) {
   else if (a === 'clk') { DB.setClock(+el.value); $('#clk-v').textContent = hm(+el.value); rerenderBehind(); }
   else if (a === 'subj-search') { UI.subjQ = el.value; rerenderKeepFocus('[data-act=subj-search]'); }
   else if (a === 'rec-search') { UI.recQ = el.value; rerenderKeepFocus('[data-act=rec-search]'); }
+  else if (a === 'fee-search') { UI.feeQ = el.value; rerenderKeepFocus('[data-act=fee-search]'); }
+  else if (a === 'pd-search') { UI.pdQ = el.value; rerenderKeepFocus('[data-act=pd-search]'); }
+  else if (el.id === 'edit-reason' && UI.take) { UI.take.reason = el.value; el.classList.remove('err'); }
 });
 document.addEventListener('change', function (e) {
   const el = e.target, a = el.dataset.act;
@@ -236,6 +341,22 @@ document.addEventListener('change', function (e) {
   else if (a === 'ann-opt') { readAnnForm(); UI.ann[el.dataset.k] = el.checked; render(); }
   else if (a === 'tt-cell') { const d = el.dataset.d, p = el.dataset.p; if (!UI.ttDraft[d]) UI.ttDraft[d] = {}; if (el.value) UI.ttDraft[d][p] = el.value; else delete UI.ttDraft[d][p]; }
   else if (a === 'end-batch') { DB.setEndBatch(+el.dataset.d, el.value ? +el.value : null, meObj().name); toast('Saved'); }
+  else if (a === 'photo-pick' && el.files[0]) {
+    const k = el.dataset.k;
+    compressImage(el.files[0], +(el.dataset.max || 1200), 0.7).then(function (url) {
+      UI.photos[k] = url;
+      if (k.indexOf('qz-') === 0) { readQuizForm(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+      const lab = el.closest('.photo-drop'); if (lab) { lab.innerHTML = '<img src="' + url + '" alt="Selected photo">'; lab.appendChild(el); }
+      toast('Photo added (' + Math.round(url.length * 0.75 / 1024) + ' KB after shrinking)');
+    }, function (e) { toast(e.message); });
+  }
+  else if (a === 'qz-sec') { readQuizForm(); const L = UI.qzDraft.sections; if (el.checked) { if (L.indexOf(el.value) < 0) L.push(el.value); } else L.splice(L.indexOf(el.value), 1); render(); }
+  else if (a === 'qz-file' && el.files[0]) { const r = new FileReader(); r.onload = function () { readQuizForm(); UI.qzDraft.text = String(r.result); render(); }; r.readAsText(el.files[0]); }
+  else if (el.id === 'qz-num') saveNumAnswer();
+  else if (a === 'ex-row') { const r = UI.exRows.rows[+el.dataset.i]; r[el.dataset.k] = el.value; }
+  else if (a === 'hall-file' && el.files[0]) { const r = new FileReader(); r.onload = function () { $('#hall-paste').value = String(r.result); }; r.readAsText(el.files[0]); }
+  else if (a === 'fee-file' && el.files[0]) { const name = el.files[0].name, r = new FileReader(); r.onload = function () { const rows = parseFeeRows(String(r.result)); UI.feePrev = { rows: rows, p: DB.previewFees(rows), file: name }; render(); }; r.readAsText(el.files[0]); }
+  else if (a === 'cls-date') { UI.clsDate = el.value; render(); }
   else if (a === 'imp-file' && el.files[0]) { const r = new FileReader(); r.onload = function () { readImport(String(r.result)); }; r.readAsText(el.files[0]); }
 });
 document.addEventListener('keydown', function (e) {
@@ -275,3 +396,12 @@ setInterval(function () {
   pushTick();
   if (ME && !$('.sheet') && !$('.walk') && !$('.credits') && !(parseRoute().arg && parseRoute().tab === 'classes') && !(document.activeElement && document.activeElement.matches('input,select,textarea'))) rerenderBehind();
 }, 60000);
+
+function saveNumAnswer() {
+  const el = $('#qz-num'); if (!el || !ME) return;
+  const q = DB.quiz(parseRoute().arg); if (!q) return;
+  const v = el.value.trim();
+  const a = DB.attemptOf(q, ME.usn); if (!a || a.submitted) return;
+  if ((a.answers[el.dataset.q] === undefined ? '' : String(a.answers[el.dataset.q])) === v) return;
+  DB.saveAnswer(q, ME.usn, el.dataset.q, v); flashSaved();
+}

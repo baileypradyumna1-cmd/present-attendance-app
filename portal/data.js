@@ -17,7 +17,7 @@
    ===================================================================== */
 const DB = (function () {
   const LS = 'present.demo.v2';
-  const MIN = 75; // minimum attendance % (placeholder until the college confirms)
+  const MIN = 85; // minimum attendance % in every subject (decided by the college)
   const COLLEGE = { name: 'Demo Institute of Technology', short: 'DIT', code: '4DT' };
   const DEMO_PIN = '1234';
 
@@ -93,6 +93,7 @@ const DB = (function () {
   const STAFF = [
     { id: 'P001', role: 'principal', name: 'Dr. Ramesh Kulkarni', email: 'principal@dit.demo', password: 'Principal@123' },
     { id: 'A001', role: 'admin', name: 'Mr. Ganesh Naik', title: 'College office admin', email: 'admin@dit.demo', password: 'Admin@123' },
+    { id: 'C001', role: 'accounts', name: 'Mrs. Shobha Rao', title: 'Accounts office', email: 'accounts@dit.demo', password: 'Accounts@123' },
     { id: 'H001', role: 'hod', dept: 'CSE', name: 'Dr. Anitha Rao', email: 'hod.cse@dit.demo', password: 'Hod@123' },
     { id: 'H002', role: 'hod', dept: 'ECE', name: 'Dr. Suresh Hegde', email: 'hod.ece@dit.demo', password: 'Hod@123' },
     { id: 'T001', role: 'teacher', dept: 'CSE', name: 'Mrs. Kavya Shetty', classOf: 'CSE-3A', email: 'kavya.shetty@dit.demo', password: 'Teacher@123' },
@@ -158,7 +159,7 @@ const DB = (function () {
       const usn = COLLEGE.code + yr + dept.usn + ('00' + (off + i + 1)).slice(-3);
       const r = hash(usn + 'risk');
       // most students attend well; about 1 in 5 hovers near or below the 75% line
-      const base = r < 0.2 ? 0.66 + hash(usn + 'b') * 0.14 : 0.82 + hash(usn + 'b') * 0.16;
+      const base = r < 0.22 ? 0.74 + hash(usn + 'b') * 0.12 : 0.875 + hash(usn + 'b') * 0.115;
       GEN.push({ usn: usn, roll: i + 1, section: sec.id, dept: sec.dept, sem: sec.sem, name: pick(FIRST, usn + 'f') + ' ' + pick(LAST, usn + 'l'), base: base, skill: 0.5 + hash(usn + 'skill') * 0.47 });
     }
   });
@@ -197,17 +198,40 @@ const DB = (function () {
 
   /* ---------- the store (stands in for the database) ---------- */
   function blank() {
-    const seed = seedMentor();
-    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {}, mnotes: seed.notes, flags: seed.flags };
+    const seed = seedMentor(), req = seedRequests();
+    return { v: 2, sessions: {}, marks: {}, markPubs: [], notes: {}, files: [], fileSeen: {}, offline: {}, anns: [], seen: {}, read: {}, pushed: {}, mute: {}, accounts: {}, locks: {}, teach: {}, batches: clone(DEFAULT_BATCHES), calendar: {}, calNews: [], timetables: [], imported: [], audit: [], walk: {}, mnotes: seed.notes, flags: seed.flags, pardons: [], quizzes: [], attempts: {}, fees: {}, feeUploads: [], examTT: {}, hall: {}, leaves: req.leaves, doubts: req.doubts, fbWindow: {}, fbResp: [], fbDone: {} };
   }
   let store = blank();
   let C = {};
   function load() {
     try { const raw = JSON.parse(localStorage.getItem(LS) || 'null'); store = raw && raw.v === 2 ? Object.assign(blank(), raw) : blank(); } catch (e) { store = blank(); }
     if (!store.flags) { const b = blank(); store.flags = b.flags; store.mnotes = b.mnotes; }
+    if (!store.pardons) store.pardons = [];
+    if (!store.quizzes) { const b = blank(); ['quizzes', 'attempts', 'fees', 'feeUploads', 'examTT', 'hall', 'leaves', 'doubts', 'fbWindow', 'fbResp', 'fbDone'].forEach(function (k) { store[k] = b[k]; }); }
+    bust(); seedOnce();
     bust();
   }
   load();
+  /* a starting edit record and pardon, so the attendance-records screens aren't empty */
+  function seedOnce() {
+    if (store.seeded) return;
+    store.seeded = true;
+    let d = addDays(today(), -1), n = 0; while (!isClassDay(d) && n++ < 10) d = addDays(d, -1);
+    const c = classesOn('CSE-5A', d).filter(function (x) { return x.subj; })[0];
+    if (c) {
+      const vs = sessionVersions('CSE-5A', d, c);
+      const t = STAFF.filter(function (x) { return (x.role === 'teacher' || x.role === 'hod') && teaches(x.id, c.subj, 'CSE-5A'); })[0];
+      if (vs.length && vs[0].absent.length && t) store.sessions[sessKey('CSE-5A', d, c.pid)] = { versions: [clone(vs[0]), { absent: vs[0].absent.slice(1), at: stamp(d, 990), by: t.name, reason: 'Was at the placement talk with the HOD\'s permission' }] };
+    }
+    const list = sectionStudents('ECE-3A');
+    for (let i = 0; i < list.length && !store.pardons.length; i++) {
+      for (let dd = addDays(today(), -12); dd < today(); dd = addDays(dd, 1)) {
+        const miss = classesOn('ECE-3A', dd).filter(function (x) { return x.subj && !genPresent(list[i], dd, x); });
+        if (miss.length >= 2) { miss.forEach(function (x) { store.pardons.push({ id: 'pd-seed-' + x.pid, usn: list[i].usn, section: 'ECE-3A', date: dd, pid: x.pid, subj: x.subj, by: 'H002', at: stamp(addDays(dd, 2), 700), reason: 'Bereavement in the family; leave approved by the HOD' }); }); break; }
+      }
+    }
+    bust();
+  }
   function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } bust(); }
   function log(who, what) { store.audit.unshift({ at: now(), real: new Date().toISOString(), who: who, what: what }); store.audit = store.audit.slice(0, 300); }
 
@@ -285,7 +309,7 @@ const DB = (function () {
     let p = st.base;
     if (wd(date) === 0) p -= 0.03;
     if (c.period.start >= 795) p -= 0.03;
-    if (hash(st.usn + date + 'off') < 0.04) p -= 0.6; // the odd day off
+    if (hash(st.usn + date + 'off') < 0.025) p -= 0.6; // the odd day off
     return hash(st.usn + '|' + date + '|' + c.pid) < p;
   }
   /* true / false = present / absent, null = not taken yet */
@@ -294,20 +318,26 @@ const DB = (function () {
     if (!v.length) return null;
     return v[v.length - 1].absent.indexOf(st.usn) < 0;
   }
+  /* absences excused (pardoned) by the admin, HOD or Principal are taken out of the count */
+  function isExcused(usn, date, pid) { return store.pardons.some(function (p) { return p.usn === usn && p.date === date && p.pid === pid; }); }
+  /* attendance is checked up to each internal test, so the runway counts classes until the next one */
+  const TESTS = (function () { const seen = {}, out = []; CAL.forEach(function (r) { if (r[1] === 'test' && !seen[r[3] && r[3].code]) { seen[r[3] && r[3].code] = 1; out.push({ date: r[0], label: r[2], code: r[3] && r[3].code }); } }); return out; })();
+  function nextTest() { const t = today(); return TESTS.filter(function (x) { return x.date > t; })[0] || { date: addDays(RANGE_END, 1), label: 'End of semester' }; }
   function tallyStudent(st) {
     return cached('ty' + st.usn, function () {
-      const per = {}; sectionSubjects(st.section).forEach(function (s) { per[s.id] = { held: 0, att: 0, rem: 0 }; });
+      const per = {}; sectionSubjects(st.section).forEach(function (s) { per[s.id] = { held: 0, att: 0, rem: 0, excused: 0 }; });
       const days = {};
-      const t = today();
+      const t = today(), cutoff = nextTest().date;
       for (let d = HIST_START; d <= RANGE_END; d = addDays(d, 1)) {
         const cls = classesOn(st.section, d);
         if (!cls.length) continue;
         let h = 0, a = 0; const miss = [];
         cls.forEach(function (c) {
           if (!c.subj || !per[c.subj]) return;
-          if (d > t) { per[c.subj].rem++; return; }
+          if (d > t) { if (d < cutoff) per[c.subj].rem++; return; }
           const pr = presentAt(st, d, c);
-          if (pr === null) { if (d === t) per[c.subj].rem++; return; }
+          if (pr === null) { if (d === t && d < cutoff) per[c.subj].rem++; return; }
+          if (!pr && isExcused(st.usn, d, c.pid)) { per[c.subj].excused++; return; }
           per[c.subj].held++; h++;
           if (pr) { per[c.subj].att++; a++; } else miss.push(c);
         });
@@ -357,23 +387,49 @@ const DB = (function () {
   function findSession(key) {
     const p = key.split('|'), c = classesOn(p[0], p[1]).filter(function (x) { return x.pid === p[2]; })[0];
     if (!c || !c.subj) return null;
-    return { key: key, section: p[0], date: p[1], pid: p[2], period: c.period, subj: c.subj, c: c, taken: sessionVersions(p[0], p[1], c).length > 0 };
+    return { key: key, section: p[0], date: p[1], pid: p[2], period: c.period, subj: c.subj, c: c, taken: sessionVersions(p[0], p[1], c).length > 0, edits: store.sessions[key] ? store.sessions[key].versions.length - 1 : 0 };
   }
-  /* corrections are allowed until that day's last batch */
+  /* teachers can take or correct any class that has started, with no time limit; every change is recorded */
   function canCorrect(sess) {
     if (sess.date > today()) return false;
-    if (sess.date < today()) return false;
-    const lb = lastBatch(sess.date);
-    return lb === null || nowMin() < lb;
+    if (sess.date < today()) return true;
+    return nowMin() >= sess.period.start - 10;
   }
-  function saveSession(sess, absent, who) {
+  function saveSession(sess, absent, who, reason) {
     const k = sess.key, cur = store.sessions[k];
     const versions = cur ? cur.versions : clone(sessionVersions(sess.section, sess.date, sess.c));
-    versions.push({ absent: absent, at: now(), by: who });
+    versions.push({ absent: absent, at: now(), by: who, reason: reason || '' });
     store.sessions[k] = { versions: versions };
-    log(who, (versions.length > 1 ? 'Corrected' : 'Took') + ' attendance: ' + SUBJ[sess.subj].short + ' ' + SEC[sess.section].label + ', period ' + sess.period.label + ', ' + absent.length + ' absent');
+    log(who, (versions.length > 1 ? 'Edited' : 'Took') + ' attendance: ' + SUBJ[sess.subj].short + ' ' + SEC[sess.section].label + ', ' + fmtShort(sess.date) + ' period ' + sess.period.label + ', ' + absent.length + ' absent' + (reason ? ' (reason: ' + reason + ')' : ''));
     save();
   }
+  /* the edit record: every change after the first publish, with old and new values */
+  function editRecords(filter) {
+    const out = [];
+    Object.keys(store.sessions).forEach(function (k) {
+      const p = k.split('|'), vs = store.sessions[k].versions;
+      const c = classesOn(p[0], p[1]).filter(function (x) { return x.pid === p[2]; })[0];
+      for (let i = 1; i < vs.length; i++) {
+        const a = vs[i - 1].absent, b = vs[i].absent, ch = [];
+        sectionStudents(p[0]).forEach(function (st) { const was = a.indexOf(st.usn) >= 0, is = b.indexOf(st.usn) >= 0; if (was !== is) ch.push({ usn: st.usn, from: was ? 'Absent' : 'Present', to: is ? 'Absent' : 'Present' }); });
+        if (!ch.length) continue;
+        out.push({ id: k + '#' + i, key: k, section: p[0], date: p[1], pid: p[2], period: PER[p[2]], subj: c ? c.subj : null, at: vs[i].at, by: vs[i].by, reason: vs[i].reason || '', changes: ch });
+      }
+    });
+    return out.filter(filter || function () { return true; }).sort(function (x, y) { return x.at < y.at ? 1 : -1; });
+  }
+  function absencesOf(st) {
+    const out = [];
+    for (let d = HIST_START; d <= today(); d = addDays(d, 1)) classesOn(st.section, d).forEach(function (c) { if (c.subj && presentAt(st, d, c) === false) out.push({ date: d, pid: c.pid, period: c.period, subj: c.subj, excused: isExcused(st.usn, d, c.pid) }); });
+    return out.reverse();
+  }
+  function pardon(usn, items, reason, by) {
+    const st = student(usn);
+    items.forEach(function (it) { if (!isExcused(st.usn, it.date, it.pid)) store.pardons.push({ id: 'pd' + Date.now() + it.pid + it.date, usn: st.usn, section: st.section, date: it.date, pid: it.pid, subj: it.subj, by: by, at: now(), reason: reason }); });
+    log(staff(by).name, 'Excused ' + items.length + ' absence' + (items.length > 1 ? 's' : '') + ' for ' + st.name + ' (' + reason + ')');
+    save();
+  }
+  function pardons(filter) { return store.pardons.filter(filter || function () { return true; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
 
   /* ---------- marks (IA tests /25 averaged, assignment /10, project or lab /15, SEE /100) ---------- */
   function marksOf(st, sid) {
@@ -588,6 +644,28 @@ const DB = (function () {
       store.timetables.filter(function (x) { return x.status === 'approved' && x.section === st.section && x.decidedAt; }).forEach(function (x) {
         add({ id: 'tt-' + x.id, cat: 'timetable', title: 'New timetable from ' + fmtShort(x.from), body: 'Your section\'s timetable changes from ' + fmtShort(x.from) + '. Tap to see it.', from: x.decidedBy, created: x.decidedAt, delivered: x.decidedAt, link: { tab: 'calendar' } });
       });
+      // 7) exams: priority, can't be muted
+      const tt = examTT(st.section), ttBy = staff(tt.by);
+      add({ id: 'ex-tt-' + st.section + '-' + (tt.version || 1), cat: 'exams', urgent: true, title: (tt.version > 1 ? 'Exam timetable updated: ' : 'Exam timetable posted: ') + tt.title, body: tt.changes && tt.changes.length ? tt.changes.join('; ') + '.' : 'Dates and times for ' + SEC[st.section].label + '. Tap to see them.', from: ttBy ? ttBy.name : 'College office', created: tt.at, delivered: tt.at, link: { tab: 'exams' } });
+      const hl = hallOf(st);
+      if (hl) add({ id: 'ex-hl-' + st.usn + '-' + (hl.version || 1), cat: 'exams', urgent: true, title: hl.version > 1 ? 'Hall ticket updated' : 'Hall ticket and seat posted', body: hl.changes && hl.changes.length ? 'Changed: ' + hl.changes.join(', ') + '.' : hl.no + ' · ' + hl.room + ', seat ' + hl.seat, from: staff(hl.by) ? staff(hl.by).name : 'College office', created: hl.at, delivered: hl.at, link: { tab: 'exams' } });
+      // 8) fees: payment recorded at upload, reminders 7 days and 1 day before the due date
+      const fees = feesOf(st);
+      if (!store.fees[st.usn]) fees.forEach(function (f, i) { if (i === 3 && f.paid >= f.amount) add({ id: 'fee-gen-' + st.usn, cat: 'fees', title: 'Fee recorded: ' + f.head + ' ' + money(f.amount), body: 'Updated by Accounts. The accounts receipt prevails if the two differ.', from: 'Accounts office', created: FEE_UPDATED.at, delivered: FEE_UPDATED.at, link: { tab: 'fees' } }); });
+      store.feeUploads.forEach(function (u) { u.changed.filter(function (c) { return c.usn === st.usn; }).forEach(function (c, i) { add({ id: 'fee-' + u.id + i + st.usn, cat: 'fees', title: 'Fee recorded: ' + c.head + (c.paid > 0 ? ' ' + money(c.paid) : ''), body: 'Updated by ' + u.by + '. The accounts receipt prevails if the two differ.', from: u.by, created: u.at, delivered: u.at, link: { tab: 'fees' } }); }); });
+      fees.forEach(function (f) {
+        if (f.paid >= f.amount) return;
+        [[7, 'in 7 days'], [1, 'tomorrow']].forEach(function (r) { const at = stamp(addDays(f.due, -r[0]), 540); add({ id: 'feer-' + st.usn + f.head + r[0], cat: 'fees', title: f.head + ' due ' + r[1] + ': ' + money(f.amount - f.paid), body: 'Due ' + fmtShort(f.due) + '. Pay at the accounts office.', from: 'Reminder', created: at, delivered: at, link: { tab: 'fees' } }); });
+      });
+      // 9) quizzes
+      quizzesFor(st).forEach(function (q) {
+        add({ id: 'qz-' + q.id, cat: 'quizzes', title: 'New quiz: ' + q.title, body: q.questions.length + ' questions · ' + q.settings.duration + ' min · opens ' + fmtShort(stDate(q.opensAt)) + ' ' + clock(stMin(q.opensAt)), from: staff(q.by).name, created: q.created, delivered: q.created, link: { tab: 'quizzes', arg: q.id } });
+        const a = attemptOf(q, st.usn);
+        if (a && a.submitted) { const at = q.settings.results === 'submit' ? a.submitted : quizWindow(q).ends; const g = grade(q, a.answers); add({ id: 'qzr-' + q.id, cat: 'quizzes', title: 'Result ready: ' + q.title, body: 'Scored ' + g.score + ' / ' + g.max + (g.weak.length ? '. Work on: ' + g.weak.join(', ') : ''), from: staff(q.by).name, created: at, delivered: at, link: { tab: 'quizzes', arg: q.id } }); }
+      });
+      // 10) doubts answered, leave notes confirmed
+      doubts(function (d) { return d.usn === st.usn; }).forEach(function (d) { d.replies.forEach(function (r, i) { add({ id: 'da-' + d.id + i, cat: 'doubts', title: 'Doubt answered: ' + SUBJ[d.subj].short, body: r.text, from: staff(r.by) ? staff(r.by).name : 'Teacher', created: r.at, delivered: r.at, link: { tab: 'requests', arg: d.id } }); }); });
+      leaves(function (l) { return l.usn === st.usn && l.decidedAt; }).forEach(function (l) { add({ id: 'lc-' + l.id + l.status, cat: 'doubts', title: l.status === 'confirmed' ? 'Leave note teacher-confirmed' : 'Leave note not confirmed', body: fmtShort(l.from) + (l.to !== l.from ? ' – ' + fmtShort(l.to) : '') + '. ' + (l.note || 'Remember to hand in the signed leave letter.'), from: staff(l.teacher).name, created: l.decidedAt, delivered: l.decidedAt, link: { tab: 'requests', arg: l.id } }); });
       return items.sort(function (a, b) { return a.delivered < b.delivered ? 1 : a.delivered > b.delivered ? -1 : (a.id < b.id ? 1 : -1); });
     });
   }
@@ -604,6 +682,7 @@ const DB = (function () {
   }
   function teacherName(sid, sec) { const t = teachersOf(sid, sec)[0]; return t ? t.name : 'Teacher'; }
   function clock(m) { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + ':' + p2(mm); }
+  function money(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   function fmtShort(d) { const x = dateOf(d); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.getDay()] + ' ' + x.getDate() + ' ' + MON[x.getMonth()]; }
   function isRead(user, id) { return !!(store.read[user] || {})[id]; }
   function markRead(user, ids) { if (!store.read[user]) store.read[user] = {}; let ch = false; ids.forEach(function (i) { if (!store.read[user][i]) { store.read[user][i] = 1; ch = true; } }); if (ch) save(); }
@@ -708,6 +787,376 @@ const DB = (function () {
     save();
   }
 
+  /* =====================================================================
+     QUIZZES AND TESTS (practice, aptitude, placement; separate from CIE)
+     ===================================================================== */
+  const SAMPLE_Q1 = [
+    'Q: A train covers 120 km in 2 hours. Its speed in km/h?\nA) 40  B) 50  C) 60  D) 70\nAns: C\nTopic: Quant - Speed',
+    'Q: A car travels at 54 km/h. What is its speed in m/s?\nA) 12  B) 15  C) 18  D) 20\nAns: B\nTopic: Quant - Speed',
+    'Q: Two trains 100 m and 150 m long run towards each other at 40 km/h and 50 km/h. How many seconds do they take to cross each other?\nA) 8  B) 10  C) 12  D) 15\nAns: B\nTopic: Quant - Speed',
+    'Q: What is 25% of 480?\nAns: 120\nTopic: Quant - Percentages',
+    'Q: A price rises from 400 to 500. What is the percentage increase?\nA) 20%  B) 25%  C) 30%  D) 50%\nAns: B\nTopic: Quant - Percentages',
+    'Q: After a 10% discount, a shirt costs 900. What was its marked price?\nA) 990  B) 1000  C) 1010  D) 1100\nAns: B\nTopic: Quant - Profit',
+    'Q: Bought for 800 and sold for 1000. What is the profit percent?\nA) 20%  B) 25%  C) 30%  D) 15%\nAns: B\nTopic: Quant - Profit',
+    'Q: Divide 600 in the ratio 2:3. What is the larger part?\nA) 240  B) 300  C) 360  D) 400\nAns: C\nTopic: Quant - Ratios',
+    'Q: If a:b = 3:4 and b:c = 2:5, what is a:c?\nA) 3:10  B) 5:6  C) 3:5  D) 4:5\nAns: A\nTopic: Quant - Ratios',
+    'Q: What is the average of 10, 20, 30, 40 and 50?\nAns: 30\nTopic: Quant - Averages',
+    'Q: Find the next number: 2, 6, 12, 20, 30, ?\nA) 40  B) 42  C) 44  D) 36\nAns: B\nTopic: Reasoning - Series',
+    'Q: Find the next number: 3, 9, 27, 81, ?\nAns: 243\nTopic: Reasoning - Series',
+    'Q: If CAT is written as DBU, how is DOG written?\nA) EPH  B) EPG  C) FPH  D) EOH\nAns: A\nTopic: Reasoning - Coding',
+    'Q: If PEN is coded as 16-5-14, how is CUP coded?\nA) 3-21-16  B) 3-20-16  C) 4-21-16  D) 3-21-15\nAns: A\nTopic: Reasoning - Coding',
+    'Q: You face north, turn right, then turn right again. Which way are you facing?\nA) East  B) South  C) West  D) North\nAns: B\nTopic: Reasoning - Directions',
+    'Q: A walks 3 km north and then 4 km east. How far is A from the start, in km?\nAns: 5\nTopic: Reasoning - Directions',
+    'Q: Pointing at a man, Riya says, "He is the son of my mother\'s only son." How is the man related to Riya?\nA) Brother  B) Nephew  C) Son  D) Cousin\nAns: B\nTopic: Reasoning - Blood relations',
+    'Q: Which words mean the same as "rapid"? (Choose all that apply)\nA) Swift  B) Slow  C) Quick  D) Dull\nAns: A, C\nTopic: Verbal - Synonyms',
+    'Q: What is the opposite of "scarce"?\nA) Rare  B) Plentiful  C) Little  D) Short\nAns: B\nTopic: Verbal - Antonyms',
+    'Q: Choose the correct sentence.\nA) She don\'t like tea.  B) She doesn\'t likes tea.  C) She doesn\'t like tea.  D) She not like tea.\nAns: C\nTopic: Verbal - Grammar'
+  ].join('\n\n');
+  const SAMPLE_Q2 = [
+    'Q: A cyclist covers 36 km in 3 hours. What is the speed in km/h?\nAns: 12\nTopic: Quant - Speed',
+    'Q: A man walks at 5 km/h for 6 hours. How far does he walk, in km?\nA) 25  B) 30  C) 35  D) 11\nAns: B\nTopic: Quant - Speed',
+    'Q: A 200 m train crosses a pole in 10 seconds. What is its speed in km/h?\nA) 60  B) 72  C) 80  D) 90\nAns: B\nTopic: Quant - Speed',
+    'Q: What is 15% of 200 plus 10% of 300?\nAns: 60\nTopic: Quant - Percentages',
+    'Q: A number increased by 20% becomes 600. What is the number?\nA) 480  B) 500  C) 520  D) 720\nAns: B\nTopic: Quant - Percentages',
+    'Q: A town of 10,000 grows by 10% a year. What is the population after 2 years?\nA) 12000  B) 12100  C) 11000  D) 12200\nAns: B\nTopic: Quant - Percentages',
+    'Q: An item sells for 1200 at a 20% profit. What is its cost price?\nA) 960  B) 1000  C) 1020  D) 1440\nAns: B\nTopic: Quant - Profit',
+    'Q: Selling at 450 gives a loss of 10%. What is the cost price?\nAns: 500\nTopic: Quant - Profit',
+    'Q: The ages of A and B are in the ratio 3:5, and B is 10 years older. How old is A?\nA) 10  B) 15  C) 20  D) 25\nAns: B\nTopic: Quant - Ratios',
+    'Q: Which ratios are equal to 4:6? (Choose all that apply)\nA) 2:3  B) 6:9  C) 3:2  D) 8:10\nAns: A, B\nTopic: Quant - Ratios',
+    'Q: The average of 5 numbers is 20. If the number 40 is removed, what is the new average?\nA) 15  B) 16  C) 18  D) 20\nAns: A\nTopic: Quant - Averages',
+    'Q: Find the next number: 1, 4, 9, 16, 25, ?\nAns: 36\nTopic: Reasoning - Series',
+    'Q: Find the next group: AZ, BY, CX, ?\nA) DV  B) DW  C) EW  D) DX\nAns: B\nTopic: Reasoning - Series',
+    'Q: If MANGO is written as NBOHP, how is APPLE written?\nA) BQQMF  B) BQPMF  C) BPQMF  D) AQQMF\nAns: A\nTopic: Reasoning - Coding',
+    'Q: In a code, "sky is blue" is "ta pa ki" and "blue is nice" is "ki ra ta". Which word means "sky"?\nA) ta  B) pa  C) ki  D) ra\nAns: B\nTopic: Reasoning - Coding',
+    'Q: The rising sun is behind you. Which direction are you facing?\nA) East  B) West  C) North  D) South\nAns: B\nTopic: Reasoning - Directions',
+    'Q: A\'s father is B\'s son. How is B related to A?\nA) Father  B) Grandfather  C) Uncle  D) Brother\nAns: B\nTopic: Reasoning - Blood relations',
+    'Q: Which word means the same as "abundant"?\nA) Scarce  B) Plentiful  C) Tiny  D) Weak\nAns: B\nTopic: Verbal - Synonyms',
+    'Q: Which words are opposites of "ancient"? (Choose all that apply)\nA) Modern  B) Old  C) New  D) Aged\nAns: A, C\nTopic: Verbal - Antonyms',
+    'Q: Fill in the blank: He has been working here ___ 2019.\nA) for  B) since  C) from  D) at\nAns: B\nTopic: Verbal - Grammar'
+  ].join('\n\n');
+  /* text import: "Q: ...", options "A) ...", "Ans: C" (or "A, C", or a number), "Topic: Area - Topic" */
+  function parseQuestions(text) {
+    const src = String(text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ');
+    const blocks = src.split(/(?:^|\n|\s)(?=Q\s*\d*\s*[:.)]\s)/i).map(function (b) { return b.trim(); }).filter(Boolean);
+    const qs = [], errs = [];
+    blocks.forEach(function (b, i) {
+      const n = i + 1;
+      if (!/^Q\s*\d*\s*[:.)]/i.test(b)) { errs.push('Block ' + n + ' doesn\'t start with "Q:"'); return; }
+      const topicM = b.match(/Topic\s*:\s*([\s\S]+?)\s*$/i);
+      const noTopic = topicM ? b.slice(0, topicM.index) : b;
+      const ansM = noTopic.match(/Ans(?:wer)?\s*:\s*([\s\S]+?)\s*$/i);
+      const body = (ansM ? noTopic.slice(0, ansM.index) : noTopic).replace(/^Q\s*\d*\s*[:.)]\s*/i, '').trim();
+      const optStart = body.search(/A\)\s*\S[\s\S]*B\)/);
+      const opts = [];
+      let qtext = body;
+      if (optStart >= 0) {
+        qtext = body.slice(0, optStart).trim();
+        const re = /([A-F])\)\s*([\s\S]*?)(?=\s*[A-F]\)|$)/g, seg = body.slice(optStart); let m;
+        while ((m = re.exec(seg))) { if (m[2].trim()) opts.push(m[2].trim()); if (!m[0].length) re.lastIndex++; }
+      }
+      if (!qtext) { errs.push('Question ' + n + ' has no text'); return; }
+      if (!ansM) { errs.push('Question ' + n + ' has no "Ans:" line'); return; }
+      const ans = ansM[1].trim();
+      const q = { id: 'q' + n, text: qtext, topic: topicM ? topicM[1].trim() : 'General', options: opts };
+      if (opts.length) {
+        const letters = ans.toUpperCase().replace(/\bAND\b/g, ',').split(/[\s,;&]+/).filter(Boolean);
+        const idx = letters.map(function (l) { return l.charCodeAt(0) - 65; });
+        if (!idx.length || letters.some(function (l) { return l.length !== 1; }) || idx.some(function (x) { return x < 0 || x >= opts.length; })) { errs.push('Question ' + n + ': answer "' + ans + '" doesn\'t match its options'); return; }
+        q.type = idx.length > 1 ? 'multi' : 'single'; q.answer = idx.length > 1 ? idx.sort() : idx[0];
+      } else {
+        const v = parseFloat(ans.replace(/,/g, ''));
+        if (!isFinite(v) || /[a-z]/i.test(ans.replace(/,/g, ''))) { errs.push('Question ' + n + ': a number answer is needed'); return; }
+        q.type = 'number'; q.answer = v;
+      }
+      if (!topicM) errs.push('Question ' + n + ' has no "Topic:" line (filed under General)');
+      qs.push(q);
+    });
+    return { questions: qs, errors: errs };
+  }
+  function quizWindow(q) { const o = q.opensAt, close = addMinutes(o, q.settings.window), end = addMinutes(close, q.settings.duration); return { opens: o, closes: close, ends: end }; }
+  function addMinutes(s, m) { const d = stDate(s); let t = stMin(s) + m, dd = d; while (t >= 1440) { t -= 1440; dd = addDays(dd, 1); } return stamp(dd, t); }
+  const GEN_QUIZZES = (function () {
+    const y = addDays(today(), -1);
+    return [
+      { id: 'qz1', title: 'Aptitude practice 1', by: 'T003', sections: ['CSE-5A', 'CSE-5B'], purpose: 'Placement training', created: stamp(addDays(today(), -4), 1000), opensAt: stamp(y, 840), settings: { duration: 25, window: 10, negative: 0.25, parts: true, results: 'after' }, questions: parseQuestions(SAMPLE_Q1).questions, gen: true },
+      { id: 'qz2', title: 'Placement aptitude 2', by: 'H001', sections: ['CSE-3A', 'CSE-3B', 'CSE-5A', 'CSE-5B'], purpose: 'Practice', created: stamp(addDays(today(), -1), 1100), opensAt: stamp(today(), 480), settings: { duration: 25, window: 720, negative: 0, parts: false, results: 'submit' }, questions: parseQuestions(SAMPLE_Q2).questions, gen: true }
+    ];
+  })();
+  function quizzes() { return GEN_QUIZZES.concat(store.quizzes); }
+  function quiz(id) { return quizzes().filter(function (q) { return q.id === id; })[0] || null; }
+  function quizzesFor(st) { return quizzes().filter(function (q) { return q.sections.indexOf(st.section) >= 0 && q.created <= now(); }); }
+  function quizzesBy(sf) { return quizzes().filter(function (q) { return q.by === sf.id || (sf.role === 'hod' && q.sections.some(function (s) { return SEC[s] && SEC[s].dept === sf.dept; })); }); }
+  function quizSections(sf) { return sf.role === 'hod' ? SECTIONS.filter(function (s) { return s.dept === sf.dept; }).map(function (s) { return s.id; }) : teacherSections(sf.id); }
+  function quizState(q) { const w = quizWindow(q), n = now(); return n < w.opens ? 'upcoming' : n < w.closes ? 'open' : n < w.ends ? 'closing' : 'closed'; }
+  function shuffled(q, usn) {
+    const ids = q.questions.map(function (x) { return x.id; });
+    const key = function (id) { return hash(usn + q.id + id); };
+    if (q.settings.parts) { const part = function (id) { const x = q.questions.filter(function (y) { return y.id === id; })[0]; return x.topic.split(' - ')[0]; }; return ids.sort(function (a, b) { return part(a) < part(b) ? -1 : part(a) > part(b) ? 1 : key(a) - key(b); }); }
+    return ids.sort(function (a, b) { return key(a) - key(b); });
+  }
+  function isRight(qq, v) {
+    if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return null;
+    if (qq.type === 'number') return Math.abs(parseFloat(v) - qq.answer) < 0.01;
+    if (qq.type === 'multi') { const a = (v || []).slice().sort(); return a.length === qq.answer.length && a.every(function (x, i) { return x === qq.answer[i]; }); }
+    return +v === qq.answer;
+  }
+  function grade(q, answers) {
+    let right = 0, wrong = 0, skip = 0; const topics = {};
+    q.questions.forEach(function (qq) {
+      const r = isRight(qq, answers[qq.id]);
+      const t = topics[qq.topic] || (topics[qq.topic] = { n: 0, right: 0 });
+      t.n++;
+      if (r === null) skip++; else if (r) { right++; t.right++; } else wrong++;
+    });
+    const score = Math.round((right - wrong * (q.settings.negative || 0)) * 100) / 100;
+    const strong = [], weak = [];
+    Object.keys(topics).forEach(function (k) { const p = topics[k].right / topics[k].n; if (p >= 0.7) strong.push(k); else if (p < 0.5) weak.push(k); });
+    return { right: right, wrong: wrong, skip: skip, score: score, max: q.questions.length, topics: topics, strong: strong, weak: weak };
+  }
+  /* generated attempts for the sample quizzes, so the analytics have something to show */
+  const HARD = { 'Reasoning - Blood relations': 0.32, 'Quant - Ratios': 0.18, 'Reasoning - Coding': 0.12, 'Verbal - Synonyms': 0.05 };
+  function genAttempts(q) {
+    if (!q.gen) return {};
+    return cached('ga' + q.id + now(), function () {
+      const out = {}, w = quizWindow(q);
+      q.sections.forEach(function (sec) {
+        sectionStudents(sec).forEach(function (st) {
+          if (st.imported || hash(st.usn + q.id + 'take') < 0.12) return; // a few never take it
+          const startMin = stMin(w.opens) + Math.floor(hash(st.usn + q.id + 's') * Math.min(q.settings.window, q.id === 'qz2' ? 300 : 10));
+          const started = stamp(stDate(w.opens), startMin), done = addMinutes(started, 12 + Math.floor(hash(st.usn + q.id + 'd') * 12));
+          if (done > now()) return;
+          if (q.id === 'qz2' && hash(st.usn + 'qz2late') < 0.55) return; // most haven't done today's yet
+          const answers = {};
+          q.questions.forEach(function (qq, i) {
+            const r = hash(st.usn + q.id + qq.id);
+            if (r < 0.04) return;
+            const p = st.skill * 0.95 + 0.08 - (HARD[qq.topic] || 0) - (i === 8 ? 0.25 : 0) - (i === 2 ? 0.2 : 0);
+            const ok = hash(st.usn + q.id + qq.id + 'ok') < p;
+            if (qq.type === 'number') answers[qq.id] = ok ? qq.answer : qq.answer + (r < 0.5 ? 10 : -5);
+            else if (qq.type === 'multi') answers[qq.id] = ok ? qq.answer.slice() : [qq.answer[0]];
+            else answers[qq.id] = ok ? qq.answer : (qq.answer + 1 + Math.floor(r * (qq.options.length - 1))) % qq.options.length;
+          });
+          out[st.usn] = { usn: st.usn, started: started, submitted: done, answers: answers, tabs: hash(st.usn + q.id + 'tab') < 0.15 ? 1 + Math.floor(hash(st.usn + 'tb') * 3) : 0, gen: true };
+        });
+      });
+      return out;
+    });
+  }
+  function attempts(q) { return Object.assign({}, genAttempts(q), store.attempts[q.id] || {}); }
+  function attemptOf(q, usn) { return (store.attempts[q.id] || {})[usn] || genAttempts(q)[usn] || null; }
+  function startAttempt(q, usn) {
+    if (!store.attempts[q.id]) store.attempts[q.id] = {};
+    if (store.attempts[q.id][usn]) return store.attempts[q.id][usn];
+    const a = { usn: usn, started: now(), startReal: Date.now(), order: shuffled(q, usn), answers: {}, tabs: 0 };
+    store.attempts[q.id][usn] = a; save(); return a;
+  }
+  function saveAnswer(q, usn, qid, v) { const a = store.attempts[q.id][usn]; if (!a || a.submitted) return false; a.answers[qid] = v; a.savedAt = Date.now(); save(); return true; }
+  function noteTab(q, usn) { const a = (store.attempts[q.id] || {})[usn]; if (a && !a.submitted) { a.tabs = (a.tabs || 0) + 1; save(); } }
+  function submitAttempt(q, usn, auto) { const a = store.attempts[q.id][usn]; if (!a || a.submitted) return; a.submitted = now(); a.auto = !!auto; log(usn, (auto ? 'Auto-submitted' : 'Submitted') + ' quiz "' + q.title + '"'); save(); }
+  function deadlineReal(q, a) { return (a.startReal || Date.now()) + q.settings.duration * 60000; }
+  function resultsVisible(q, a) { return !!(a && a.submitted) && (q.settings.results === 'submit' || now() >= quizWindow(q).ends); }
+  function quizReport(q) {
+    const att = attempts(q), list = Object.keys(att).map(function (u) { return att[u]; }).filter(function (a) { return a.submitted; });
+    const rows = list.map(function (a) { const st = student(a.usn); return { st: st, a: a, g: grade(q, a.answers) }; }).filter(function (r) { return r.st; }).sort(function (x, y) { return y.g.score - x.g.score; });
+    const topics = {}, qstats = {};
+    q.questions.forEach(function (qq) { qstats[qq.id] = { q: qq, right: 0, wrong: 0, skip: 0 }; });
+    rows.forEach(function (r) {
+      Object.keys(r.g.topics).forEach(function (t) { const x = topics[t] || (topics[t] = { n: 0, right: 0 }); x.n += r.g.topics[t].n; x.right += r.g.topics[t].right; });
+      q.questions.forEach(function (qq) { const v = isRight(qq, r.a.answers[qq.id]); if (v === null) qstats[qq.id].skip++; else if (v) qstats[qq.id].right++; else qstats[qq.id].wrong++; });
+    });
+    const flagged = Object.keys(qstats).map(function (k) { return qstats[k]; }).filter(function (x) { return rows.length && (x.wrong + x.skip) / rows.length > 0.5; });
+    const eligible = q.sections.reduce(function (n, s) { return n + sectionStudents(s).length; }, 0);
+    return { rows: rows, topics: topics, qstats: qstats, flagged: flagged, eligible: eligible, avg: rows.length ? rows.reduce(function (n, r) { return n + r.g.score; }, 0) / rows.length : null };
+  }
+  function createQuiz(q, by) {
+    const sf = staff(by), ok = quizSections(sf);
+    if (q.sections.some(function (s) { return ok.indexOf(s) < 0; })) throw new Error('You can only set quizzes for sections you teach' + (sf.role === 'hod' ? ' or in your department' : ''));
+    q.id = 'qz' + Date.now(); q.by = by; q.created = now();
+    store.quizzes.push(q);
+    log(sf.name, 'Created quiz "' + q.title + '" (' + q.questions.length + ' questions) for ' + q.sections.map(function (s) { return SEC[s].label; }).join(', '));
+    save();
+  }
+
+  /* =====================================================================
+     FEES (uploaded by the Accounts office or the admin from the fee software)
+     ===================================================================== */
+  const FEE_HEADS = [['Tuition fee', 95000, '2026-08-20'], ['Library & lab fee', 6000, '2026-11-25'], ['Bus fee', 18000, '2026-12-05'], ['Exam fee', 3500, '2026-12-09']];
+  const FEE_UPDATED = { at: stamp(addDays(today(), -1), 970), by: 'Accounts' };
+  function genFees(st) {
+    return FEE_HEADS.map(function (fh, i) {
+      const r = hash(st.usn + 'fee' + i);
+      let paid = fh[1];
+      if (i === 0) paid = r < 0.08 ? Math.round(fh[1] * 0.6) : fh[1];
+      if (i === 1) paid = r < 0.12 ? 0 : fh[1];
+      if (i === 2) paid = r < 0.45 ? 0 : fh[1];
+      if (i === 3) paid = r < 0.5 ? 0 : fh[1];
+      return { head: fh[0], amount: fh[1], paid: paid, due: fh[2] };
+    });
+  }
+  function feesOf(st) {
+    if (store.fees[st.usn]) return store.fees[st.usn];
+    return st.imported ? [] : genFees(st);
+  }
+  function feeUpdated() { return store.feeUploads.length ? store.feeUploads[store.feeUploads.length - 1] : FEE_UPDATED; }
+  function feeUploads() { return store.feeUploads.slice().reverse(); }
+  /* rows: [{usn, head, amount, paid, due}] -> preview of what would change */
+  function previewFees(rows) {
+    const out = { ok: [], unknown: [], bad: [], changes: [] };
+    rows.forEach(function (r) {
+      const st = student(r.usn);
+      if (!st) { out.unknown.push(r); return; }
+      if (!r.head || !isFinite(r.amount) || !isFinite(r.paid) || !/^\d{4}-\d{2}-\d{2}$/.test(r.due)) { out.bad.push(r); return; }
+      out.ok.push(r);
+      const cur = feesOf(st).filter(function (x) { return x.head.toLowerCase() === r.head.toLowerCase(); })[0];
+      if (!cur || cur.paid !== r.paid || cur.amount !== r.amount || cur.due !== r.due) out.changes.push({ usn: st.usn, head: r.head, before: cur || null, after: r });
+    });
+    return out;
+  }
+  function applyFees(rows, file, by) {
+    const p = previewFees(rows), changed = [];
+    p.ok.forEach(function (r) {
+      const st = student(r.usn), list = clone(feesOf(st));
+      const i = list.findIndex(function (x) { return x.head.toLowerCase() === r.head.toLowerCase(); });
+      const rec = { head: r.head, amount: r.amount, paid: r.paid, due: r.due };
+      const before = i >= 0 ? list[i] : null;
+      if (i >= 0) list[i] = rec; else list.push(rec);
+      store.fees[st.usn] = list;
+      if (!before || before.paid !== rec.paid) changed.push({ usn: st.usn, head: rec.head, paid: rec.paid - (before ? before.paid : 0) });
+    });
+    store.feeUploads.push({ id: 'fu' + Date.now(), at: now(), by: staff(by).name, byRole: staff(by).role, file: file, rows: p.ok.length, changed: changed });
+    log(staff(by).name, 'Uploaded fees from ' + file + ': ' + p.ok.length + ' rows, ' + changed.length + ' payments recorded');
+    save();
+    return changed.length;
+  }
+
+  /* =====================================================================
+     EXAMS: timetable (per section) + hall tickets and seats (per student)
+     ===================================================================== */
+  function genExamTT(sec) {
+    const subs = sectionSubjects(sec), th = subs.filter(function (s) { return !s.lab; }), labs = subs.filter(function (s) { return s.lab; });
+    const days = ['2026-12-21', '2026-12-22', '2026-12-23'], rows = [];
+    th.forEach(function (s, i) { rows.push({ date: days[Math.floor(i / 2)] || days[2], time: i % 2 ? '11:00 – 12:00' : '9:30 – 10:30', subj: s.id }); });
+    labs.forEach(function (s, i) { rows.push({ date: ['2026-12-24', '2026-12-26', '2026-12-28'][(SECTIONS.findIndex(function (x) { return x.id === sec; }) + i) % 3], time: '9:30 – 12:30', subj: s.id }); });
+    const ct = classTeacherOf(sec);
+    return { rows: rows, title: 'Internal Test 3', by: ct ? ct.id : 'A001', at: stamp(addDays(today(), -2), 900), version: 1, gen: true };
+  }
+  function examTT(sec) { return store.examTT[sec] || genExamTT(sec); }
+  function genHall(st) {
+    const si = SECTIONS.findIndex(function (x) { return x.id === st.section; });
+    const room = 'Room ' + (201 + si * 2 + (st.roll > 15 ? 1 : 0));
+    const ct = classTeacherOf(st.section);
+    return { no: 'IT3-' + st.usn, room: room, seat: String.fromCharCode(65 + Math.floor(((st.roll - 1) % 15) / 5)) + '-' + (((st.roll - 1) % 5) + 1), by: ct ? ct.id : 'A001', at: stamp(addDays(today(), -2), 905), version: 1, gen: true };
+  }
+  function hallOf(st) { return store.hall[st.usn] || (st.imported ? null : genHall(st)); }
+  function setExamTT(sec, rows, by, file) {
+    const prev = examTT(sec);
+    const changes = [];
+    rows.forEach(function (r) { const o = prev.rows.filter(function (x) { return x.subj === r.subj; })[0]; if (!o) changes.push(SUBJ[r.subj].short + ' added on ' + fmtShort(r.date)); else if (o.date !== r.date || o.time !== r.time) changes.push(SUBJ[r.subj].short + ' moved from ' + fmtShort(o.date) + ' ' + o.time + ' to ' + fmtShort(r.date) + ' ' + r.time); });
+    prev.rows.forEach(function (o) { if (!rows.some(function (r) { return r.subj === o.subj; })) changes.push(SUBJ[o.subj].short + ' removed'); });
+    store.examTT[sec] = { rows: rows, title: prev.title, by: by, at: now(), version: (prev.version || 1) + 1, changes: changes, file: file || null };
+    log(staff(by).name, 'Uploaded the exam timetable for ' + SEC[sec].label + (changes.length ? ' (' + changes.length + ' change' + (changes.length > 1 ? 's' : '') + ')' : ''));
+    save();
+    return changes;
+  }
+  function setHall(rows, by) {
+    let n = 0;
+    rows.forEach(function (r) {
+      const st = student(r.usn); if (!st) return;
+      const prev = hallOf(st);
+      const changes = [];
+      if (prev) { if (prev.room !== r.room) changes.push('room ' + prev.room + ' → ' + r.room); if (prev.seat !== r.seat) changes.push('seat ' + prev.seat + ' → ' + r.seat); if (prev.no !== r.no) changes.push('hall ticket ' + prev.no + ' → ' + r.no); }
+      if (prev && !changes.length) return;
+      store.hall[st.usn] = { no: r.no, room: r.room, seat: r.seat, by: by, at: now(), version: prev ? (prev.version || 1) + 1 : 1, changes: changes };
+      n++;
+    });
+    log(staff(by).name, 'Uploaded hall tickets and seats: ' + n + ' student' + (n === 1 ? '' : 's') + ' updated');
+    save();
+    return n;
+  }
+  function canUploadExams(sf, sec) { return sf && (sf.role === 'admin' || sf.classOf === sec); }
+
+  /* =====================================================================
+     LEAVE NOTES, DOUBTS, FEEDBACK
+     ===================================================================== */
+  function seedRequests() {
+    const L = [], D = [];
+    const g = function (sec) { return GEN.filter(function (x) { return x.section === sec; }); };
+    const a = g('CSE-5A'), b = g('CSE-3A'), e = g('ECE-3A');
+    const at = function (dd, m) { return stamp(addDays(today(), -dd), m); };
+    L.push({ id: 'lv1', usn: a[1].usn, from: addDays(today(), -9), to: addDays(today(), -8), reason: 'Fever; doctor advised rest for two days.', teacher: 'T003', photo: null, at: at(9, 1150), status: 'confirmed', decidedAt: at(8, 640) });
+    L.push({ id: 'lv2', usn: a[1].usn, from: addDays(today(), 2), to: addDays(today(), 3), reason: 'Sister\'s wedding out of town. Class teacher gave permission in person.', teacher: 'T003', photo: null, at: at(0, 500), status: 'pending' });
+    L.push({ id: 'lv3', usn: e[1].usn, from: addDays(today(), -4), to: addDays(today(), -4), reason: 'Representing the college at the inter-college quiz.', teacher: 'T005', photo: null, at: at(5, 1200), status: 'confirmed', decidedAt: at(4, 600) });
+    const subA = sectionSubjects('CSE-5A'), subB = sectionSubjects('CSE-3A');
+    const tOf = function (sid, sec) { return STAFF.filter(function (x) { return (x.role === 'teacher' || x.role === 'hod') && defaultTeaching(x.id).some(function (y) { return y.subj === sid && y.section === sec; }); })[0].id; };
+    D.push({ id: 'db1', usn: a[1].usn, subj: subA[0].id, teacher: tOf(subA[0].id, 'CSE-5A'), text: 'In normalisation, why is a table with a transitive dependency not in 3NF if it is already in 2NF?', photo: null, at: at(3, 1260), status: 'answered', replies: [{ by: tOf(subA[0].id, 'CSE-5A'), at: at(2, 600), text: '2NF only removes partial dependencies on the key. 3NF also needs every non-key column to depend directly on the key, not through another non-key column. See the example on page 4 of the Module 3 notes.' }] });
+    D.push({ id: 'db2', usn: a[1].usn, subj: subA[1].id, teacher: tOf(subA[1].id, 'CSE-5A'), text: 'In sliding window protocol, what decides the window size?', photo: null, at: at(0, 470), status: 'open', replies: [] });
+    D.push({ id: 'db3', usn: a[3].usn, subj: subA[2].id, teacher: tOf(subA[2].id, 'CSE-5A'), text: 'Can you explain the difference between a process and a thread with an example?', photo: null, at: at(1, 1300), status: 'open', replies: [] });
+    D.push({ id: 'db4', usn: b[2].usn, subj: subB[1].id, teacher: tOf(subB[1].id, 'CSE-3A'), text: 'Why does deleting from a binary search tree need the in-order successor?', photo: null, at: at(6, 1180), status: 'closed', replies: [{ by: tOf(subB[1].id, 'CSE-3A'), at: at(5, 620), text: 'When the node has two children, the in-order successor is the smallest value bigger than it, so putting it in that place keeps the tree ordered.' }] });
+    D.push({ id: 'db5', usn: b[5].usn, subj: subB[0].id, teacher: tOf(subB[0].id, 'CSE-3A'), text: 'Question 4 of the Module 2 question bank: is the answer 1/2 or 1/4?', photo: null, at: at(2, 1230), status: 'answered', replies: [{ by: tOf(subB[0].id, 'CSE-3A'), at: at(1, 560), text: 'It is 1/4. The limit is taken after simplifying the numerator.' }] });
+    return { leaves: L, doubts: D };
+  }
+  function leaves(filter) { return store.leaves.filter(filter || function () { return true; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
+  function addLeave(l, usn) { l.id = 'lv' + Date.now(); l.usn = usn; l.at = now(); l.status = 'pending'; store.leaves.push(l); log(usn, 'Sent a leave note to ' + staff(l.teacher).name); save(); }
+  function decideLeave(id, ok, by, note) { const l = store.leaves.filter(function (x) { return x.id === id; })[0]; if (!l) return; l.status = ok ? 'confirmed' : 'declined'; l.decidedAt = now(); l.note = note || ''; log(staff(by).name, (ok ? 'Confirmed' : 'Did not confirm') + ' a leave note from ' + student(l.usn).name); save(); }
+  function doubts(filter) { return store.doubts.filter(filter || function () { return true; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
+  function teachersOfSection(sec) { return STAFF.filter(function (s) { return (s.role === 'teacher' || s.role === 'hod') && teaching(s.id).some(function (x) { return x.section === sec; }); }); }
+  function addDoubt(d, usn) {
+    const st = student(usn);
+    if (!teachersOfSection(st.section).some(function (t) { return t.id === d.teacher; })) throw new Error('Doubts go only to teachers of your own section');
+    d.id = 'db' + Date.now(); d.usn = usn; d.at = now(); d.status = 'open'; d.replies = [];
+    store.doubts.push(d); log(usn, 'Asked ' + staff(d.teacher).name + ' a doubt in ' + SUBJ[d.subj].short); save();
+  }
+  function replyDoubt(id, text, status, by) { const d = store.doubts.filter(function (x) { return x.id === id; })[0]; if (!d) return; if (text) d.replies.push({ by: by, at: now(), text: text }); if (status) d.status = status; d.updated = now(); save(); }
+  /* feedback: one anonymous response per teacher per semester; the HOD opens and closes the window */
+  const FB_QS = ['Explains topics clearly', 'Teaching pace', 'Helps with doubts', 'Overall'];
+  function genFeedback() {
+    const out = [];
+    STAFF.filter(function (s) { return s.role === 'teacher' || s.role === 'hod'; }).forEach(function (t) {
+      const q = 3.3 + hash(t.id + 'q') * 1.4;
+      defaultTeaching(t.id).forEach(function (x) {
+        const n = 8 + Math.floor(hash(t.id + x.section + x.subj) * 10);
+        for (let i = 0; i < n; i++) out.push({ tid: t.id, section: x.section, r: FB_QS.map(function (_, j) { return Math.max(1, Math.min(5, Math.round(q + (hash(t.id + x.section + i + j) - 0.5) * 2.2))); }), comment: i % 5 === 0 ? ['More solved examples in class would help.', 'Very clear explanations.', 'Please slow down a little in the derivations.', 'Notes on the app are really useful.', 'Doubt sessions before tests helped a lot.'][Math.floor(hash(t.id + i) * 5)] : '', gen: true });
+      });
+    });
+    return out;
+  }
+  const GEN_FB = genFeedback();
+  function fbWindow(dept) { return store.fbWindow[dept] || { open: true, by: dept === 'CSE' ? 'H001' : 'H002', at: stamp(addDays(today(), -5), 600) }; }
+  function setFbWindow(dept, open, by) { store.fbWindow[dept] = { open: open, by: by, at: now() }; log(staff(by).name, (open ? 'Opened' : 'Closed') + ' the feedback window for ' + dept); save(); }
+  function fbResponses(tid) { return GEN_FB.concat(store.fbResp).filter(function (r) { return !tid || r.tid === tid; }); }
+  function fbDone(usn, tid) { return !!((store.fbDone[usn] || {})[tid]); }
+  function submitFeedback(usn, tid, ratings, comment) {
+    const st = student(usn);
+    if (!fbWindow(st.dept).open) throw new Error('The feedback window is closed');
+    if (fbDone(usn, tid)) throw new Error('Already submitted for this teacher');
+    // stored apart from who sent it, so responses stay anonymous
+    store.fbResp.push({ tid: tid, section: st.section, r: ratings, comment: comment || '' });
+    if (!store.fbDone[usn]) store.fbDone[usn] = {};
+    store.fbDone[usn][tid] = 1;
+    save();
+  }
+  function fbSummary(tid) {
+    const rs = fbResponses(tid), n = rs.length;
+    return { n: n, avg: FB_QS.map(function (_, j) { return n ? rs.reduce(function (a, r) { return a + r.r[j]; }, 0) / n : null; }), comments: rs.filter(function (r) { return r.comment; }).map(function (r) { return r.comment; }) };
+  }
+
+  /* =====================================================================
+     STAFF INBOX: doubts, leave notes, flags, in one place
+     ===================================================================== */
+  function staffInbox(sf, role) {
+    return cached('si' + sf.id + role + now(), function () {
+      const items = [];
+      if (role === 'teacher' || role === 'hod') {
+        doubts(function (d) { return d.teacher === sf.id; }).forEach(function (d) { const st = student(d.usn); items.push({ id: 'sd-' + d.id + '-' + d.replies.length + d.status, kind: 'doubt', ref: d.id, title: 'Doubt from ' + st.name + ' · ' + SUBJ[d.subj].short, body: d.text, at: d.at, status: d.status }); });
+        leaves(function (l) { return l.teacher === sf.id; }).forEach(function (l) { const st = student(l.usn); items.push({ id: 'sl-' + l.id + l.status, kind: 'leave', ref: l.id, title: 'Leave note from ' + st.name, body: fmtShort(l.from) + (l.to !== l.from ? ' – ' + fmtShort(l.to) : '') + ': ' + l.reason, at: l.at, status: l.status }); });
+        flagsVisible(sf, role).forEach(function (f) { const st = student(f.usn); items.push({ id: 'sf-' + f.id + f.updates.length, kind: 'flag', ref: f.id, title: 'Flag from mentor: ' + st.name, body: f.text, at: f.updates.length ? f.updates[f.updates.length - 1].at : f.at, status: f.status }); });
+        if (role === 'teacher') { const w = fbWindow(sf.dept); if (w.open) items.push({ id: 'fb-' + sf.dept + w.at, kind: 'feedback', title: 'Student feedback is open', body: 'Opened by ' + staff(w.by).name + '. You will see a summary once responses come in.', at: w.at }); }
+      }
+      if (role === 'mentor') flagsVisible(sf, 'mentor').forEach(function (f) { f.updates.forEach(function (u, i) { if (u.by !== sf.id) items.push({ id: 'mf-' + f.id + i, kind: 'flag', ref: f.id, title: (staff(u.by) ? staff(u.by).name : u.by) + ' ' + (u.status === 'resolved' ? 'resolved' : u.status === 'ack' ? 'acknowledged' : 'replied to') + ' your flag on ' + student(f.usn).name, body: u.text || '', at: u.at, status: f.status }); }); });
+      return items.filter(function (i) { return i.at <= now(); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    });
+  }
+
   /* ---------- admin: break times, calendar, imports ---------- */
   function batches() { return store.batches; }
   function setEndBatch(day, min, by) {
@@ -762,7 +1211,7 @@ const DB = (function () {
   function walkDone(user) { return !!store.walk[user]; }
   function setWalkDone(user) { store.walk[user] = now(); save(); }
   function audit() { return store.audit; }
-  function reset() { store = blank(); save(); }
+  function reset() { store = blank(); bust(); seedOnce(); save(); }
 
   /* ---------- tiny PDF writer for the sample files ---------- */
   function makePDF(title, lines) {
@@ -796,12 +1245,12 @@ const DB = (function () {
 
   return {
     MIN: MIN, COLLEGE: COLLEGE, DEMO_PIN: DEMO_PIN, DEPTS: DEPTS, SEMS: SEMS, SECTIONS: SECTIONS, SEC: SEC, SUBJECTS: SUBJECTS, SUBJ: SUBJ, PERIODS: PERIODS, PER: PER, STAFF: STAFF, GRADES: GRADES, SEE_PASS: SEE_PASS, MARK_FIELDS: MARK_FIELDS, HIST_START: HIST_START,
-    hash: hash, hhmm: hhmm, toMin: toMin, stamp: stamp, stDate: stDate, stMin: stMin, clock: clock, fmtShort: fmtShort,
+    makePDF: makePDF, money: money, hash: hash, hhmm: hhmm, toMin: toMin, stamp: stamp, stDate: stDate, stMin: stMin, clock: clock, fmtShort: fmtShort,
     today: today, now: now, nowMin: nowMin, setClock: setClock, reload: load,
     students: students, student: student, sectionStudents: sectionStudents, sectionSubjects: sectionSubjects, staff: staff,
     dayInfo: dayInfo, isClassDay: isClassDay, nextClassDay: nextClassDay, classesOn: classesOn, ttFor: ttFor,
     batchesFor: batchesFor, lastBatch: lastBatch, deliveryFor: deliveryFor, nextBatchAfter: nextBatchAfter, batches: batches, setEndBatch: setEndBatch, setDay: setDay,
-    presentAt: presentAt, sessionVersions: sessionVersions, tallyStudent: tallyStudent, budget: budget, weeklyPct: weeklyPct,
+    presentAt: presentAt, isExcused: isExcused, nextTest: nextTest, TESTS: TESTS, editRecords: editRecords, absencesOf: absencesOf, pardon: pardon, pardons: pardons, sessionVersions: sessionVersions, tallyStudent: tallyStudent, budget: budget, weeklyPct: weeklyPct,
     teaching: teaching, teachingConfirmed: teachingConfirmed, setTeaching: setTeaching, defaultTeaching: defaultTeaching, teaches: teaches, teacherSections: teacherSections, teachersOf: teachersOf,
     sessionsFor: sessionsFor, findSession: findSession, canCorrect: canCorrect, saveSession: saveSession,
     marksOf: marksOf, saveMarks: saveMarks, gradeOf: gradeOf, prevSems: prevSems,
@@ -811,6 +1260,11 @@ const DB = (function () {
     account: account, lockState: lockState, tryPin: tryPin, claim: claim, resetPin: resetPin, staffLogin: staffLogin,
     importStudents: importStudents, submitTimetable: submitTimetable, decideTimetable: decideTimetable, timetables: function () { return store.timetables; },
     menteesOf: menteesOf, mentorFor: mentorFor, classTeacherOf: classTeacherOf, hodOf: hodOf, FLAG_CATS: FLAG_CATS, mnotes: mnotes, addMNote: addMNote, flagsAll: flagsAll, flagsFor: flagsFor, flagsVisible: flagsVisible, addFlag: addFlag, updateFlag: updateFlag,
+    SAMPLE_Q1: SAMPLE_Q1, parseQuestions: parseQuestions, quizzes: quizzes, quiz: quiz, quizzesFor: quizzesFor, quizzesBy: quizzesBy, quizSections: quizSections, quizWindow: quizWindow, quizState: quizState, attempts: attempts, attemptOf: attemptOf, startAttempt: startAttempt, saveAnswer: saveAnswer, noteTab: noteTab, submitAttempt: submitAttempt, deadlineReal: deadlineReal, resultsVisible: resultsVisible, grade: grade, isRight: isRight, quizReport: quizReport, createQuiz: createQuiz, addMinutes: addMinutes,
+    FEE_HEADS: FEE_HEADS, feesOf: feesOf, feeUpdated: feeUpdated, feeUploads: feeUploads, previewFees: previewFees, applyFees: applyFees,
+    examTT: examTT, hallOf: hallOf, setExamTT: setExamTT, setHall: setHall, canUploadExams: canUploadExams,
+    leaves: leaves, addLeave: addLeave, decideLeave: decideLeave, doubts: doubts, addDoubt: addDoubt, replyDoubt: replyDoubt, teachersOfSection: teachersOfSection,
+    FB_QS: FB_QS, fbWindow: fbWindow, setFbWindow: setFbWindow, fbDone: fbDone, submitFeedback: submitFeedback, fbSummary: fbSummary, fbResponses: fbResponses, staffInbox: staffInbox,
     sectionSummary: sectionSummary, groupSummary: groupSummary, walkDone: walkDone, setWalkDone: setWalkDone, audit: audit, reset: reset
   };
 })();

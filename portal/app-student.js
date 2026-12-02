@@ -32,7 +32,7 @@ function sHome() {
     '<circle class="thr" cx="84" cy="84" r="70" fill="none" stroke-width="18" stroke-dasharray="2 ' + (C - 2).toFixed(1) + '" stroke-dashoffset="' + (-(MINP / 100 * C)).toFixed(1) + '"/></svg>' +
     '<div class="c"><b class="num">' + (t.pct === null ? '–' : t.pct.toFixed(1)) + '<small style="font-size:20px">%</small></b><span>overall · min ' + MINP + '%</span></div></div>' +
     '<div style="position:relative;z-index:1"><p>' + greeting() + ',</p><h1>' + h(par ? 'Parent of ' + firstName(st.name) : firstName(st.name)) + '</h1><p style="margin-top:6px;max-width:520px">' + h(line) + '</p>' +
-    '<div class="chips"><span class="chip"><b>' + t.att + '</b> of ' + t.held + ' classes attended</span><span class="chip"><b>' + Math.max(0, totBud) + '</b> classes to spare this semester</span><span class="chip">' + h(st.usn) + ' · ' + secLabel(st.section) + '</span></div></div></section>';
+    '<div class="chips"><span class="chip"><b>' + t.att + '</b> of ' + t.held + ' classes attended</span><span class="chip"><b>' + Math.max(0, totBud) + '</b> classes to spare before ' + h(DB.nextTest().label) + '</span><span class="chip">' + h(st.usn) + ' · ' + secLabel(st.section) + '</span></div></div></section>';
   // what's new strip
   const ib = DB.inboxFor(st), k = userKey();
   const pinned = ib.filter(function (i) { return i.pinned; }).slice(0, 2);
@@ -42,7 +42,25 @@ function sHome() {
     pinned.map(function (i) { return '<button class="mini-item" data-act="ib-open" data-id="' + h(i.id) + '">' + ic('pin', 14) + '<span><b>' + h(i.title) + '</b><span class="small faint">' + h(i.from) + ' · ' + stWhen(i.delivered) + '</span></span></button>'; }).join('') +
     (due.length ? '<div class="mini-h">Due this week</div>' + due.map(function (f) { return '<a class="mini-item" href="#/' + ME.role + '/subjects/' + f.subj + '/' + f.id + '"><span class="dot" style="background:' + sc(f.subj) + '"></span><span><b>' + h(SUBJ[f.subj].short + ' · ' + f.title) + '</b><span class="small ' + (f.due === DB.today() ? 'bad-t' : 'faint') + '">Due ' + (f.due === DB.today() ? 'today' : f.due === addDays(DB.today(), 1) ? 'tomorrow' : DB.fmtShort(f.due)) + '</span></span></a>'; }).join('') : '') +
     unread.filter(function (i) { return !i.pinned && i.cat !== 'assignments'; }).slice(0, 3).map(function (i) { return '<button class="mini-item" data-act="ib-open" data-id="' + h(i.id) + '">' + ic(CATS[i.cat][1], 14) + '<span><b>' + h(i.title) + '</b><span class="small faint">Delivered ' + stWhen(i.delivered) + '</span></span></button>'; }).join('') + '</section>';
-  return parentBar() + '<div class="stack">' + hero + '<div class="grid g-home"><div class="ga">' + todayCard(st) + '</div><div class="gb">' + runwayCard(rows) + '</div><div class="gc">' + side + '</div></div></div>';
+  return parentBar() + '<div class="stack">' + hero + quickActions(st, t) + '<div class="grid g-home"><div class="ga">' + todayCard(st) + '</div><div class="gb">' + runwayCard(rows) + '</div><div class="gc">' + side + '</div></div></div>';
+}
+/* one-tap shortcuts to everything, sized for thumbs */
+function quickActions(st, t) {
+  const qOpen = navBadge('quizzes'), fDue = navBadge('fees');
+  const tt = DB.examTT(st.section), next = tt.rows.map(function (r) { return r.date; }).sort().filter(function (d) { return d >= DB.today(); })[0];
+  const w = DB.fbWindow(st.dept), fbLeft = w.open && ME.role === 'student' ? DB.teachersOfSection(st.section).filter(function (x) { return !DB.fbDone(st.usn, x.id); }).length : 0;
+  const nt = DB.nextTest();
+  const tiles = [
+    ['attendance', 'check', 'Attendance', pctTxt(t.pct) + ' · counted to ' + DB.fmtShort(nt.date)],
+    ['marks', 'star', 'Marks', 'IA tests, CIE'],
+    ['quizzes', 'quiz', 'Quizzes', qOpen ? qOpen + ' open now' : 'Results & practice', qOpen],
+    ['exams', 'file', 'Exams', next ? 'Next: ' + DB.fmtShort(next) : 'Hall ticket'],
+    ['fees', 'wallet', 'Fees', fDue ? fDue + ' due soon' : 'Paid & pending', fDue],
+    ['requests', 'pen', 'Leave & doubts', 'Ask a teacher'],
+    ['feedback', 'heart', 'Feedback', fbLeft ? fbLeft + ' to give' : (w.open ? 'All sent' : 'Window closed'), fbLeft],
+    ['calendar', 'cal', 'Timetable', 'Calendar & classes']
+  ];
+  return '<nav class="quick" aria-label="Shortcuts">' + tiles.map(function (x) { return '<a class="qa" href="#/' + ME.role + '/' + x[0] + '"><span class="qa-ic">' + ic(x[1], 20) + (x[4] ? '<i class="mn-dot">' + x[4] + '</i>' : '') + '</span><b>' + x[2] + '</b><span>' + h(x[3]) + '</span></a>'; }).join('') + '</nav>';
 }
 function todayCard(st) {
   const d = DB.today(), info = DB.dayInfo(d), cls = DB.classesOn(st.section, d), now = DB.nowMin();
@@ -56,7 +74,7 @@ function todayCard(st) {
       let right = '';
       if (c.subj) {
         const pr = DB.presentAt(st, d, c);
-        right = pr === true ? '<span class="pill ok">' + ic('check') + 'Present</span>' : pr === false ? '<span class="pill below">' + ic('x') + 'Absent</span>' : (state ? '<span class="pill">Not taken yet</span>' : '<span class="faint small">' + hm(p.start) + '</span>');
+        right = pr === true ? '<span class="pill ok">' + ic('check') + 'Present</span>' : pr === false ? (DB.isExcused(st.usn, d, c.pid) ? '<span class="pill">Excused</span>' : '<span class="pill below">' + ic('x') + 'Absent</span>') : (state ? '<span class="pill">Not taken yet</span>' : '<span class="faint small">' + hm(p.start) + '</span>');
       }
       return '<div class="tl-it ' + state + (c.subj ? '' : ' free') + '"><span class="t">P' + p.label + '</span><span class="s">' + (c.subj ? '<span class="dot" style="background:' + sc(c.subj) + '"></span>' + h(SUBJ[c.subj].short) + (SUBJ[c.subj].lab ? ' <small>lab</small>' : '') : (c.free === 'LIB' ? 'Library' : 'Free period')) + '</span>' + right + '</div>' + (p.brk && cls[cls.length - 1] !== c ? '<div class="tl-brk">' + h(p.brk) + '</div>' : '');
     }).join('') + '</div>';
@@ -82,9 +100,10 @@ function runwayCard(rows) {
       '<div class="strip" aria-hidden="true">' + tiles + (n ? '<span data-plane="calc(' + planeAt.toFixed(1) + '% + 4px)" style="position:absolute;left:4px;top:0;bottom:0;width:0;transition:left 1.2s cubic-bezier(.2,.8,.2,1)">' + PLANE + '</span>' : '') + '</div>' +
       '<div class="say">' + say + '</div></div>';
   }).join('');
-  return '<section class="card"><div class="card-h"><h2>Bunk runway</h2><span class="sp"></span><span class="small muted">to finish at ' + MINP + '%</span></div>' +
+  const nt = DB.nextTest();
+  return '<section class="card"><div class="card-h"><h2>Bunk runway</h2><span class="sp"></span><span class="small muted">to stay at ' + MINP + '% up to ' + h(nt.label) + ' (' + DB.fmtShort(nt.date) + ')</span></div>' +
     '<div class="legend" style="margin-bottom:12px"><span><i class="dot" style="background:var(--good)"></i>can miss</span><span><i class="dot" style="background:var(--bad)"></i>must attend first</span><span><i class="dot" style="background:var(--line-2)"></i>rest of the semester</span></div>' +
-    '<div class="runways">' + list + '</div><p class="small faint" style="margin-top:10px">Each tile is one class left this semester. Tap or hover a subject for details.</p></section>';
+    '<div class="runways">' + list + '</div><p class="small faint" style="margin-top:10px">Attendance is checked up to each internal test. Each tile is one class left before ' + h(nt.label) + '. Tap a subject for details.</p></section>';
 }
 
 /* ---------- Subjects (library) ---------- */
@@ -137,7 +156,7 @@ function subjectPage(st, sid, user) {
       (list.length ? list.map(function (f) { return fileRow(f, user, st); }).join('') : '<p class="small faint" style="padding:8px 4px">Your teacher hasn\'t posted anything for this module yet.</p>') + '</details>';
   }
   const asg = fs.filter(function (f) { return f.kind === 'assignment'; }), prj = fs.filter(function (f) { return f.kind === 'project'; });
-  return '<div class="page-h"><div><a href="#/' + ME.role + '/subjects" class="small">' + ic('left', 13) + ' All subjects</a><h1 class="row" style="gap:10px"><span class="dot" style="background:' + sc(sid) + ';width:14px;height:14px"></span>' + h(s.short) + '</h1><p>' + h(s.name) + ' · ' + s.credits + ' credit' + (s.credits > 1 ? 's' : '') + ' · ' + h(teachers || 'Teacher') + '</p></div></div>' +
+  return '<div class="page-h"><div><a href="#/' + ME.role + '/subjects" class="small">' + ic('left', 13) + ' All subjects</a><h1 class="row" style="gap:10px"><span class="dot" style="background:' + sc(sid) + ';width:14px;height:14px"></span>' + h(s.short) + '</h1><p>' + h(s.name) + ' · ' + s.credits + ' credit' + (s.credits > 1 ? 's' : '') + ' · ' + h(teachers || 'Teacher') + '</p></div><span class="sp"></span>' + (ME.role === 'student' ? '<button class="btn pri" data-act="doubt-new" data-subj="' + sid + '">' + ic('pen') + 'Ask a doubt</button>' : '') + '</div>' +
     '<div class="grid g2"><section class="card"><div class="card-h"><h2>Modules</h2><span class="sp"></span><span class="small muted">Notes &amp; question banks</span></div>' + mods + '</section>' +
     '<div class="stack"><section class="card"><div class="card-h"><h2>Assignments</h2></div>' + (asg.length ? asg.map(function (f) { return fileRow(f, user, st); }).join('') : '<p class="small faint">None yet.</p>') + '<p class="small faint" style="margin-top:8px">View only for now; hand in as your teacher says.</p></section>' +
     '<section class="card"><div class="card-h"><h2>Projects</h2></div>' + (prj.length ? prj.map(function (f) { return fileRow(f, user, st); }).join('') : '<p class="small faint">None yet.</p>') + '</section></div></div>';
@@ -172,19 +191,20 @@ function toggleOffline(id) {
 /* ---------- Attendance ---------- */
 function sAttendance(R) {
   const st = viewer(), t = DB.tallyStudent(st), rows = studentRows(st);
-  const tbl = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss now</th><th class="r">Left this sem</th></tr></thead><tbody>' +
-    rows.map(function (r) { return '<tr><td><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span><b>' + h(r.s.short) + '</b></span><div class="small faint">' + h(r.s.name) + '</div></td><td class="r num">' + r.att + '/' + r.held + '</td><td class="r"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num">' + (r.st === 'below' ? '<span class="bad-t small">attend ' + r.need + '</span>' : r.skip) + '</td><td class="r num">' + r.rem + '</td></tr>'; }).join('') +
-    '<tr class="tot"><td><b>Overall</b></td><td class="r num"><b>' + t.att + '/' + t.held + '</b></td><td class="r"><b>' + pctTxt(t.pct) + '</b></td><td></td><td class="r num">' + t.rem + '</td></tr></tbody></table></div>';
+  const tbl = '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">%</th><th class="r">Can miss now</th><th class="r">Left to test</th></tr></thead><tbody>' +
+    rows.map(function (r) { const ex = DB.tallyStudent(st).per[r.s.id].excused; return '<tr><td data-label="Subject"><span class="row"><span class="dot" style="background:' + sc(r.s.id) + '"></span><b>' + h(r.s.short) + '</b></span><div class="small faint">' + h(r.s.name) + (ex ? ' · ' + ex + ' excused' : '') + '</div></td><td class="r num" data-label="Attended">' + r.att + '/' + r.held + '</td><td class="r" data-label="%"><span class="pill ' + r.st + ' num">' + pctTxt(r.pct) + '</span></td><td class="r num" data-label="Can miss now">' + (r.st === 'below' ? '<span class="bad-t small">attend ' + r.need + '</span>' : r.skip) + '</td><td class="r num" data-label="Left to test">' + r.rem + '</td></tr>'; }).join('') +
+    '<tr class="tot"><td data-label=""><b>Overall</b></td><td class="r num" data-label="Attended"><b>' + t.att + '/' + t.held + '</b></td><td class="r" data-label="%"><b>' + pctTxt(t.pct) + '</b></td><td class="hide-s"></td><td class="r num" data-label="Left to test">' + t.rem + '</td></tr></tbody></table></div>';
   const days = Object.keys(t.days).sort().reverse();
   const hist = days.map(function (d) {
     const cls = DB.classesOn(st.section, d).filter(function (c) { return c.subj; });
-    const chips = cls.map(function (c) { const p = DB.presentAt(st, d, c); return '<span class="ach ' + (p === true ? 'p' : p === false ? 'a' : 'u') + '" title="' + h(SUBJ[c.subj].name + ', ' + hm(c.period.start)) + '">' + h(SUBJ[c.subj].short) + '<small>' + hm(c.period.start).replace(/ (AM|PM)/, '') + '</small></span>'; }).join('');
+    const chips = cls.map(function (c) { const p = DB.presentAt(st, d, c), ex = p === false && DB.isExcused(st.usn, d, c.pid); return '<span class="ach ' + (ex ? 'x' : p === true ? 'p' : p === false ? 'a' : 'u') + '" title="' + (ex ? 'Excused · ' : '') + ' title="' + h(SUBJ[c.subj].name + ', ' + hm(c.period.start)) + '">' + h(SUBJ[c.subj].short) + '<small>' + hm(c.period.start).replace(/ (AM|PM)/, '') + '</small></span>'; }).join('');
     const x = t.days[d];
     return '<div class="day-row" id="day-' + d + '"><div class="day-d"><b>' + DB.fmtShort(d) + '</b><span class="small ' + (x.att === x.held ? 'faint' : 'bad-t') + '">' + x.att + '/' + x.held + '</span></div><div class="day-c">' + chips + '</div></div>';
   }).join('');
-  return parentBar() + '<div class="page-h"><div><h1>Attendance</h1><p>Minimum ' + MINP + '% in every subject. Updated the moment a teacher publishes.</p></div></div>' +
+  const nt = DB.nextTest();
+  return parentBar() + '<div class="page-h"><div><h1>Attendance</h1><p>Minimum ' + MINP + '% in every subject, checked up to each internal test (next: ' + h(nt.label) + ', ' + DB.fmtShort(nt.date) + '). Updated the moment a teacher publishes; teachers can correct past classes, and every change is recorded.</p></div></div>' +
     '<section class="card" style="padding:0">' + tbl.replace('class="tbl-wrap"', 'class="tbl-wrap" style="border:0"') + '</section>' +
-    '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Day by day</h2><span class="sp"></span><div class="legend"><span><i class="dot" style="background:var(--good)"></i>present</span><span><i class="dot" style="background:var(--bad)"></i>absent</span><span><i class="dot" style="background:var(--line-2)"></i>not taken yet</span></div></div>' + (hist || '<div class="empty"><b>No classes yet</b></div>') + '</section>';
+    '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Day by day</h2><span class="sp"></span><div class="legend"><span><i class="dot" style="background:var(--good)"></i>present</span><span><i class="dot" style="background:var(--bad)"></i>absent</span><span><i class="dot" style="background:var(--line-2)"></i>not taken yet</span><span><i class="dot" style="background:var(--sc6)"></i>excused</span></div></div>' + (hist || '<div class="empty"><b>No classes yet</b></div>') + '</section>';
 }
 
 /* ---------- Marks ---------- */
@@ -192,14 +212,15 @@ function sMarks() {
   const st = viewer();
   const rows = DB.sectionSubjects(st.section).map(function (s) {
     const m = DB.marksOf(st, s.id), c = cieEstimate(m, 'same');
-    const cell = function (v, max) { return v === undefined || v === null || v === '' ? '<td class="r faint">pending</td>' : '<td class="r num">' + v + '<span class="faint small">/' + max + '</span></td>'; };
-    return '<tr><td><span class="row"><span class="dot" style="background:' + sc(s.id) + '"></span><b>' + h(s.short) + '</b></span><div class="small faint" style="max-width:260px;white-space:normal">' + h(s.name) + ' · ' + s.credits + ' cr</div></td>' +
+    const L = ['IA 1', 'IA 2', 'IA 3', 'Assignment', 'Project'], k = { n: 0 };
+    const cell = function (v, max) { const lb = L[k.n++]; return v === undefined || v === null || v === '' ? '<td class="r faint" data-label="' + lb + '">pending</td>' : '<td class="r num" data-label="' + lb + '">' + v + '<span class="faint small">/' + max + '</span></td>'; };
+    return '<tr><td data-label="Subject"><span class="row"><span class="dot" style="background:' + sc(s.id) + '"></span><b>' + h(s.short) + '</b></span><div class="small faint" style="max-width:260px;white-space:normal">' + h(s.name) + ' · ' + s.credits + ' cr</div></td>' +
       cell(m.ia1, 25) + cell(m.ia2, 25) + cell(m.ia3, 25) + cell(m.asg, 10) + cell(m.prj, 15) +
-      '<td class="r"><b class="num">' + (c.cie === null ? '–' : c.cie.toFixed(1)) + '</b><span class="faint small">/50</span></td></tr>';
+      '<td class="r" data-label="CIE so far"><b class="num">' + (c.cie === null ? '–' : c.cie.toFixed(1)) + '</b><span class="faint small">/50</span></td></tr>';
   }).join('');
   const prev = DB.prevSems(st);
   return parentBar() + '<div class="page-h"><div><h1>Marks</h1><p>Published by the teachers. Internal (CIE) is out of 50: average of the IA tests (25) + assignment (10) + project or lab (15).</p></div></div>' +
-    '<section class="card" style="padding:0"><div class="tbl-wrap" style="border:0"><table class="tbl"><thead><tr><th>Subject</th><th class="r">IA 1</th><th class="r">IA 2</th><th class="r">IA 3</th><th class="r">Assignment</th><th class="r">Project</th><th class="r">CIE so far*</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
+    '<section class="card" style="padding:0"><div class="tbl-wrap" style="border:0"><table class="tbl stack"><thead><tr><th>Subject</th><th class="r">IA 1</th><th class="r">IA 2</th><th class="r">IA 3</th><th class="r">Assignment</th><th class="r">Project</th><th class="r">CIE so far*</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
     '<p class="small faint" style="margin-top:10px">* Pending parts are assumed at the same rate as the parts already published.</p>' +
     (prev.length ? '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Results so far</h2><span class="sp"></span><span class="small muted">CGPA ' + cgpaPrev(prev).toFixed(2) + '</span></div><div class="sem-row">' + prev.map(function (p) { return '<div class="sem-chip"><span class="small faint">Sem ' + p.sem + '</span><b>' + p.sgpa.toFixed(2) + '</b><span class="small faint">SGPA</span></div>'; }).join('') + '</div></section>' : '');
 }
@@ -344,4 +365,4 @@ function ttGrid(tt, sec, opts) {
     '<p class="small faint" style="margin-top:8px">Break 10:10–10:25 · Lunch 12:15–1:15 · Friday ends at 3:00.</p>';
 }
 
-const STUDENT_VIEWS = { home: sHome, subjects: sSubjects, attendance: sAttendance, marks: sMarks, targets: sTargets, news: sNews, calendar: sCalendar, inbox: inboxView };
+
