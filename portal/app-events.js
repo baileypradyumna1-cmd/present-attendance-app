@@ -63,6 +63,7 @@ document.addEventListener('click', function (e) {
     /* walkthrough */
     case 'walk-open': closeSheet(); { const o = $('.offer'); if (o) o.remove(); } if (ME) openWalk(+(el.dataset.step || 0)); else toast('Sign in first; the guide runs on your first sign-in.'); break;
     case 'offer-x': el.closest('.offer').remove(); break;
+    case 'ios-hide': lsSet('present.iosStripHidden', '1'); el.closest('.ios-strip').remove(); break;
     case 'walk-phone': UI.walk.phone = el.dataset.v; lsSet(LS_PHONE, el.dataset.v); drawWalk(); break;
     case 'walk-skip': closeWalk(); break;
     case 'walk-prev': UI.walk.step = Math.max(0, UI.walk.step - 1); drawWalk(); break;

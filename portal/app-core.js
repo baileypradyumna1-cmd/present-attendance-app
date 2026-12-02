@@ -232,8 +232,8 @@ function header(R) {
   const side = '<aside class="side" aria-label="Sections"><div class="side-in">' + nav.groups.map(function (g) {
     return (g[0] ? '<div class="side-h">' + g[0] + '</div>' : '') + g[1].map(function (t) { return '<a href="#/' + ME.role + '/' + t[0] + '" class="' + (R.tab === t[0] ? 'on' : '') + '">' + ic(t[2], 17) + '<span>' + t[1] + '</span>' + badgeHtml(navBadge(t[0])) + '</a>'; }).join('');
   }).join('') + '</div></aside>';
-  return '<div class="demo-strip">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</div>' +
-    (IS_IOS && !STANDALONE && isLearner() ? '<div class="ios-strip">' + ic('phone', 14) + ' Open Present from your Home Screen to get notifications. <button data-act="walk-open" data-step="1">How?</button></div>' : '') +
+  return '<div class="demo-strip"><span class="hide-s">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</span><span class="show-s">Demo · made-up data</span></div>' +
+    (IS_IOS && !STANDALONE && isLearner() && !lsGet('present.iosStripHidden') ? '<div class="ios-strip">' + ic('phone', 14) + '<span>Open Present from your Home Screen to get notifications.</span> <button data-act="walk-open" data-step="1">How?</button><button class="x" data-act="ios-hide" aria-label="Hide this tip">' + ic('x', 13) + '</button></div>' : '') +
     '<header class="top"><div class="top-in">' +
     '<a class="brand" href="#/' + ME.role + '" aria-label="Present home">' + logo() + '<span>Present</span></a>' +
     '<span class="pill info hide-m">' + roleDef.name + '</span><span class="sp"></span>' +
@@ -270,7 +270,7 @@ function render() {
   closeSheet();
   const R = parseRoute();
   const app = $('#app');
-  document.body.classList.remove('has-bottom', 'has-side');
+  document.body.classList.remove('has-bottom', 'has-side', 'focus');
   if (!ME || !meObj() || R.role !== ME.role) {
     if (ME && meObj() && R.role !== ME.role) { location.replace('#/' + ME.role); return; }
     ME = null; app.innerHTML = landing(); document.title = 'Present'; afterLanding(); return;
@@ -283,6 +283,7 @@ function render() {
   const fn = R.tab === 'more' ? morePage : (views[R.tab] && tabDef(ME.role, R.tab)) ? views[R.tab] : views[tabs[0][0]];
   const view = fn(R);
   app.innerHTML = header(R) + '<main class="wrap">' + view + '</main>' + footer();
+  if ($('#qz-timer')) document.body.classList.add('focus');
   const td = tabDef(ME.role, R.tab);
   document.title = (td ? td[1] + ' · ' : '') + 'Present';
   after(R);
@@ -310,7 +311,7 @@ function landing() {
     const r = ROLES[k];
     return '<button class="role ' + (UI.login && UI.login.role === k ? 'sel' : '') + '" data-act="pick" data-role="' + k + '"><div class="glyph" style="background:' + r.color + '">' + ic(r.glyph, 22) + '</div><span class="go">' + ic('right') + '</span><h3>' + r.name + '</h3><p>' + r.blurb + '</p></button>';
   }).join('');
-  return '<div class="demo-strip">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</div>' +
+  return '<div class="demo-strip"><span class="hide-s">Demo with made-up sample data · ' + h(DB.COLLEGE.name) + '</span><span class="show-s">Demo · made-up data</span></div>' +
     '<header class="top"><div class="wrap top-in"><a class="brand" href="#/">' + logo() + '<span>Present</span></a><span class="sp"></span>' +
     '<a class="btn ghost sm hide-s" href="tracker.html">' + ic('ext', 14) + 'Personal tracker</a>' +
     '<button class="btn icon ghost" data-act="theme" aria-label="Switch light or dark">' + ic(isDark() ? 'sun' : 'moon') + '</button></div></header>' +
@@ -388,14 +389,14 @@ function loginCard() {
     '</div></div></div>';
 }
 function pinBoxes(name, disabled) {
-  return '<span class="pinbox" data-pin="' + name + '"><input class="in mono" name="' + name + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4-digit PIN" ' + (disabled ? 'disabled' : '') + '><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>';
+  return '<span class="pinbox' + (disabled ? ' off' : '') + '" data-pin="' + name + '"><span class="pin-cells" aria-hidden="true"><i class="next"></i><i></i><i></i><i></i></span><input class="pin-in" name="' + name + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4-digit PIN" ' + (disabled ? 'disabled' : '') + '></span>';
 }
 function afterLanding() {
   const f = $('.login-form input:not([disabled])');
   if (f && UI.login && UI.login.focus) { f.focus(); UI.login.focus = false; }
   $$('.pinbox input').forEach(syncPinDots);
 }
-function syncPinDots(inp) { const n = inp.value.length; $$('.dots i', inp.parentNode).forEach(function (d, i) { d.classList.toggle('on', i < n); }); }
+function syncPinDots(inp) { const n = inp.value.length; $$('.pin-cells i', inp.parentNode).forEach(function (d, i) { d.classList.toggle('on', i < n); d.classList.toggle('next', i === Math.min(n, 3)); }); }
 
 /* =================================================================
    WALKTHROUGH (first sign-in on each device; replay from the menu)
