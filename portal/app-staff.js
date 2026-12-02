@@ -27,32 +27,35 @@ function tClasses(R) {
   const me = meObj(), d = DB.today(), now = DB.nowMin();
   const list = DB.sessionsFor(me.id, d);
   let prev = addDays(d, -1), n = 0; while (!DB.sessionsFor(me.id, prev).length && n++ < 20) prev = addDays(prev, -1);
+  const other = UI.clsDate && UI.clsDate < d ? UI.clsDate : prev;
   const taken = list.filter(function (s) { return s.taken; }).length;
-  const lb = DB.lastBatch(d);
+  const cur = list.filter(function (s) { return now >= s.period.start - 10 && now < s.period.end; })[0];
   const item = function (s) {
     const vs = DB.sessionVersions(s.section, s.date, s.c), last = vs[vs.length - 1];
     const isNow = s.date === d && now >= s.period.start && now < s.period.end;
-    const right = last ? '<span class="pill ok">' + ic('check') + (vs.length > 1 ? 'Corrected' : 'Taken') + ' · ' + last.absent.length + ' absent</span>' : (isNow ? '<span class="pill info">Now · take it</span>' : now >= s.period.end && s.date === d ? '<span class="pill edge">Not taken</span>' : '<span class="pill">Later</span>');
+    const right = last ? '<span class="pill ok">' + ic('check') + (vs.length > 1 ? 'Edited' : 'Taken') + ' · ' + last.absent.length + ' absent</span>' : (isNow ? '<span class="pill info">Now · take it</span>' : (now >= s.period.end || s.date < d) ? '<span class="pill edge">Not taken</span>' : '<span class="pill">Later</span>');
     return '<button class="sess ' + (isNow ? 'now' : '') + '" data-act="open-sess" data-key="' + h(s.key) + '"><span class="t">' + hm(s.period.start) + '<br>P' + s.period.label + '</span>' +
-      '<span><b>' + h(SUBJ[s.subj].short) + ' · ' + secLabel(s.section) + '</b><div class="small faint">' + DB.sectionStudents(s.section).length + ' students' + (last ? ' · absences go out ' + stWhen(DB.deliveryFor(vs[0].at).at) : '') + '</div></span>' + right + '</button>';
+      '<span><b>' + h(SUBJ[s.subj].short) + ' · ' + secLabel(s.section) + '</b><div class="small faint">' + DB.sectionStudents(s.section).length + ' students' + (last ? ' · absences went out ' + stWhen(DB.deliveryFor(vs[0].at).at) : '') + '</div></span>' + right + '</button>';
   };
+  const otherList = DB.sessionsFor(me.id, other);
   return '<div class="page-h"><div><h1>' + greeting() + ', ' + h(firstName(me.name)) + '</h1><p>' + h(DB.teaching(me.id).map(function (x) { return SUBJ[x.subj].short + ' ' + secLabel(x.section).split(' ')[1]; }).join(' · ')) + '</p></div></div>' +
+    (cur ? '<button class="now-cta" data-act="open-sess" data-key="' + h(cur.key) + '"><span class="now-ic">' + ic('grid', 22) + '</span><span><b>' + (cur.taken ? 'Open ' : 'Take attendance: ') + h(SUBJ[cur.subj].short) + ' · ' + secLabel(cur.section) + '</b><span>Period ' + cur.period.label + ' · ' + hm(cur.period.start) + '–' + hm(cur.period.end) + '</span></span>' + ic('right', 20) + '</button>' : '') +
     '<div class="grid g4" style="margin-bottom:16px"><div class="card kpi"><div class="k">Classes today</div><div class="v">' + list.length + '</div><div class="s">' + fmtDate(d) + '</div></div>' +
     '<div class="card kpi"><div class="k">Taken</div><div class="v">' + taken + ' / ' + list.length + '</div><div class="s">visible to students at once</div></div>' +
-    '<div class="card kpi span2"><div class="k">Absence batches today</div><div class="v" style="font-size:22px">' + (DB.batchesFor(d).map(hm).join(' · ') || 'None') + '</div><div class="s">Corrections allowed until ' + (lb !== null ? hm(lb) : '–') + '. A correction after that goes out at the next morning\'s 10:25 batch.</div></div></div>' +
+    '<div class="card kpi span2"><div class="k">Absence batches today</div><div class="v" style="font-size:22px">' + (DB.batchesFor(d).map(hm).join(' · ') || 'None') + '</div><div class="s">You can correct any class later; each change asks for a reason and is recorded. A change after the last batch goes out at 10:25 the next morning.</div></div></div>' +
     '<section class="card"><div class="card-h"><h2>Today</h2></div><div class="sess-list">' + (list.length ? list.map(item).join('') : '<div class="empty"><b>No classes today</b>' + h(DB.dayInfo(d).label || '') + '</div>') + '</div></section>' +
-    '<section class="card" style="margin-top:16px"><div class="card-h"><h2>' + fmtDate(prev) + '</h2><span class="small muted">view only; the day\'s last batch has gone</span></div><div class="sess-list">' + DB.sessionsFor(me.id, prev).map(item).join('') + '</div></section>';
+    '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Edit an earlier class</h2><span class="sp"></span><input class="in sm" type="date" data-act="cls-date" min="' + DB.HIST_START + '" max="' + addDays(d, -1) + '" value="' + other + '" aria-label="Pick a date"></div><div class="sess-list">' + (otherList.length ? otherList.map(item).join('') : '<div class="empty"><b>No classes on ' + DB.fmtShort(other) + '</b>' + h(DB.dayInfo(other).label || '') + '</div>') + '</div></section>';
 }
 function tTake(R) {
   const s = DB.findSession(R.arg);
   if (!s) return '<div class="empty"><b>Class not found</b><a href="#/' + ME.role + '/classes">Back to classes</a></div>';
   const roster = DB.sectionStudents(s.section);
   const vs = DB.sessionVersions(s.section, s.date, s.c);
-  const editable = DB.canCorrect(s) && DB.nowMin() >= s.period.start - 10;
+  const editable = DB.canCorrect(s);
   if (!UI.take || UI.take.key !== s.key) {
     const marks = {};
     if (vs.length) roster.forEach(function (st) { marks[st.usn] = vs[vs.length - 1].absent.indexOf(st.usn) >= 0 ? 'a' : 'p'; });
-    UI.take = { key: s.key, marks: marks, orig: JSON.stringify(marks) };
+    UI.take = { key: s.key, marks: marks, orig: JSON.stringify(marks), editing: vs.length > 0 };
   }
   let seats = '';
   roster.forEach(function (st, i) {
@@ -61,15 +64,17 @@ function tTake(R) {
     seats += '<button class="seat ' + m + '" data-usn="' + st.usn + '" ' + (editable ? '' : 'disabled') + ' aria-pressed="' + (m === 'a') + '" aria-label="Roll ' + st.roll + ', ' + h(st.name) + ', ' + (m === 'a' ? 'absent' : m === 'p' ? 'present' : 'not marked') + '" style="transition-delay:' + ((i % 6) * 25 + Math.floor(i / 6) * 40) + 'ms">' + st.roll + '<small>' + h(st.name.split(' ')[0]) + '</small></button>';
   });
   const first = vs[0];
-  const lockMsg = s.date < DB.today() ? 'This day\'s last batch has gone, so it can\'t be changed here.' : DB.nowMin() < s.period.start - 10 ? 'This class hasn\'t started yet. Use the demo clock to move to ' + hm(s.period.start) + '.' : 'Corrections closed at the day\'s last batch (' + hm(DB.lastBatch(s.date)) + ').';
+  const history = DB.editRecords(function (e) { return e.key === s.key; });
+  const name = function (u) { const x = DB.student(u); return x ? x.name : u; };
   return '<div class="page-h"><div><a href="#/' + ME.role + '/classes" class="small">' + ic('left', 13) + ' All classes</a><h1>' + h(SUBJ[s.subj].short) + ' · ' + secLabel(s.section) + '</h1>' +
     '<p>' + fmtDate(s.date, true) + ' · Period ' + s.period.label + ' · ' + hm(s.period.start) + '–' + hm(s.period.end) + '</p></div></div>' +
-    (editable ? '' : '<div class="note-card" style="margin-bottom:12px">' + ic('lock', 15) + '<span>' + lockMsg + '</span></div>') +
-    (vs.length ? '<div class="note-card" style="margin-bottom:12px">' + ic('clock', 15) + '<span>' + (vs.length > 1 ? 'Corrected ' + (vs.length - 1) + ' time' + (vs.length > 2 ? 's' : '') + '. ' : '') + 'First published ' + stWhen(first.at) + '. Absences ' + (DB.deliveryFor(first.at).at <= DB.now() ? 'went out' : 'go out') + ' in the <b>' + stTime(DB.deliveryFor(first.at).at) + '</b> batch.</span></div>' : '') +
+    (editable ? '' : '<div class="note-card" style="margin-bottom:12px">' + ic('lock', 15) + '<span>This class hasn\'t started yet. Use the demo clock to move to ' + hm(s.period.start) + '.</span></div>') +
+    (vs.length ? '<div class="note-card" style="margin-bottom:12px">' + ic('clock', 15) + '<span>First published ' + stWhen(first.at) + '; absences ' + (DB.deliveryFor(first.at).at <= DB.now() ? 'went out' : 'go out') + ' in the <b>' + stTime(DB.deliveryFor(first.at).at) + '</b> batch. Changes now are recorded with your name and reason, and students see the corrected value.</span></div>' : '') +
     '<section class="card"><div class="row wrapr" style="margin-bottom:14px"><button class="btn good" data-act="all-present" ' + (editable ? '' : 'disabled') + '>' + ic('check') + 'Mark all present</button><button class="btn ghost" data-act="clear-marks" ' + (editable ? '' : 'disabled') + '>Clear</button><span class="sp"></span><span class="small muted">Tap a seat: present → absent → present</span></div>' +
     '<div class="board">FRONT · BOARD</div><div class="seats six" id="seats">' + seats + '</div>' +
     '<div id="absent-list" class="small muted" style="margin-top:14px"></div></section>' +
-    '<div class="take-bar"><div class="count" id="counts"></div><span class="sp"></span><button class="btn pri" data-act="publish" data-key="' + h(s.key) + '" id="pub" ' + (editable ? '' : 'disabled') + '>Publish</button></div>';
+    (history.length ? '<section class="card" style="margin-top:16px"><div class="card-h"><h2>Edit record</h2><span class="sp"></span><span class="small muted">seen by you, the HOD, Principal and admin</span></div>' + history.map(function (e) { return '<div class="note-item">' + e.changes.map(function (c) { return h(name(c.usn)) + ': <s class="faint">' + c.from + '</s> → <b>' + c.to + '</b>'; }).join('<br>') + '<div class="small">Reason: ' + (e.reason ? '“' + h(e.reason) + '”' : '<i class="faint">none</i>') + '</div><div class="small faint">' + h(e.by) + ' · ' + stWhen(e.at) + '</div></div>'; }).join('') + '</section>' : '') +
+    '<div class="take-bar">' + (UI.take.editing ? '<input class="in sm" id="edit-reason" placeholder="Reason for the change (required)" value="' + h(UI.take.reason || '') + '">' : '') + '<div class="count" id="counts"></div><span class="sp"></span><button class="btn pri" data-act="publish" data-key="' + h(s.key) + '" id="pub" ' + (editable ? '' : 'disabled') + '>Publish</button></div>';
 }
 function updateCounts() {
   if (!UI.take) return;
@@ -82,11 +87,8 @@ function updateCounts() {
   c.innerHTML = '<span style="color:var(--good-text)"><b>' + p + '</b> present</span><span style="color:var(--bad-text)"><b>' + a + '</b> absent</span>' + (u ? '<span class="faint"><b>' + u + '</b> unmarked</span>' : '');
   const pub = $('#pub');
   const changed = JSON.stringify(UI.take.marks) !== UI.take.orig;
-  if (!pub.hasAttribute('data-locked')) {
-    const editable = DB.canCorrect(s) && DB.nowMin() >= s.period.start - 10;
-    pub.disabled = !editable || u > 0 || !changed;
-    pub.textContent = u > 0 ? 'Mark everyone to publish' : (!changed && UI.take.orig !== '{}' ? 'No changes' : (UI.take.orig !== '{}' ? 'Publish correction' : 'Publish attendance'));
-  }
+  pub.disabled = !DB.canCorrect(s) || u > 0 || !changed;
+  pub.textContent = u > 0 ? 'Mark everyone to publish' : !changed && UI.take.editing ? 'No changes' : UI.take.editing ? 'Save change' : 'Publish attendance';
   $('#absent-list').innerHTML = absentees.length ? '<b>Absent:</b> ' + absentees.map(function (st) { return st.roll + ' ' + h(st.name); }).join(' · ') : '';
 }
 function setSeat(el, m) { UI.take.marks[el.dataset.usn] = m; el.className = 'seat ' + m; el.setAttribute('aria-pressed', String(m === 'a')); }
@@ -256,7 +258,7 @@ function studentSheet(usn) {
 function staffExtras(st) {
   const I = insightsOf(st), m = DB.mentorFor(st.usn);
   return '<p class="small muted" style="margin-top:12px">Mentor: <b>' + h(m ? m.name : '–') + '</b> · internals so far <b>' + (I.cieAvg === null ? '–' : I.cieAvg.toFixed(1)) + ' / 50</b>' + (I.weak.length ? ' · weak in ' + I.weak.map(function (w) { return w.s.short; }).join(', ') : '') + '</p>' +
-    (I.notes.length ? '<h3 style="margin:14px 0 6px">Mentor notes</h3>' + I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('') : '') +
+    (I.notes.length && (ME.role === 'mentor' || ME.role === 'hod' || ME.role === 'principal') ? '<h3 style="margin:14px 0 6px">Mentor notes</h3>' + I.notes.map(function (n) { return '<div class="note-item"><div class="small faint">' + h(DB.staff(n.by) ? DB.staff(n.by).name : n.by) + ' · ' + stWhen(n.at) + '</div>' + h(n.text) + '</div>'; }).join('') : '') +
     (I.flags.length ? '<h3 style="margin:14px 0 6px">Flags</h3>' + I.flags.map(function (f) { return flagCard(f, (ME.role === 'hod' || (ME.role === 'teacher' && meObj().classOf === st.section)) ? 'handler' : 'view'); }).join('') : '');
 }
 
@@ -340,7 +342,7 @@ function mStudent(usn) {
     '<div class="grid g2"><section class="card"><div class="card-h"><h2>Attendance</h2></div>' + att + '<h3 style="margin:16px 0 6px">Weekly trend</h3>' + sparkBig(I.weeks) + '</section>' +
     '<section class="card"><div class="card-h"><h2>Internal performance</h2></div>' + mk + '<p class="small faint" style="margin-top:8px">CIE is out of 50: IA tests (25) + assignment (10) + project or lab (15). Pending parts are assumed at the same rate. Below ' + WEAK_CIE + ' counts as weak.</p></section></div>' +
     '<div class="grid g2" style="margin-top:16px"><section class="card"><div class="card-h"><h2>' + ic('pen', 18) + ' Notes</h2><span class="sp"></span><span class="small muted">Staff only</span></div>' +
-    '<textarea class="in" id="mnote-txt" rows="3" placeholder="e.g. Spoke to them after class; will attend the extra lab on Saturday"></textarea><div class="row" style="margin-top:8px"><span class="small faint">Visible to you, the class teacher and the HOD. Never to the student or parents.</span><span class="sp"></span><button class="btn pri sm" data-act="mnote-add" data-usn="' + st.usn + '">Save note</button></div>' +
+    '<textarea class="in" id="mnote-txt" rows="3" placeholder="e.g. Spoke to them after class; will attend the extra lab on Saturday"></textarea><div class="row" style="margin-top:8px"><span class="small faint">Visible to you, the HOD and the Principal. Never to the student or parents.</span><span class="sp"></span><button class="btn pri sm" data-act="mnote-add" data-usn="' + st.usn + '">Save note</button></div>' +
     '<div style="margin-top:10px">' + (notes || '<p class="small faint">No notes yet.</p>') + '</div></section>' +
     '<section class="card"><div class="card-h"><h2>' + ic('alert', 18) + ' Flag to class teacher &amp; HOD</h2></div>' +
     '<div class="row wrapr"><label class="fld" style="flex:1;min-width:160px"><span>About</span><select class="in" id="flag-cat">' + Object.keys(DB.FLAG_CATS).map(function (k) { return '<option value="' + k + '"' + ((I.low.length && k === 'attendance') || (!I.low.length && I.weak.length && k === 'marks') ? ' selected' : '') + '>' + DB.FLAG_CATS[k] + '</option>'; }).join('') + '</select></label>' +
@@ -566,12 +568,3 @@ function importSheet() {
   return sheetHead('Import students') + body;
 }
 
-const TEACH_VIEWS = { classes: tClasses, library: tLibrary, announce: tAnnounce, marks: tMarks, myclass: tMyClass, setup: tSetup };
-const VIEWS = {
-  student: STUDENT_VIEWS, parent: STUDENT_VIEWS,
-  teacher: TEACH_VIEWS,
-  mentor: { mentees: mMentees, flags: mFlags },
-  hod: Object.assign({ overview: hOverview, flags: hFlags, teachers: hTeachers, timetable: hTimetable }, TEACH_VIEWS),
-  principal: { college: pCollege, announce: tAnnounce, approvals: pApprovals, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Recent actions across the college (this browser).</p></div></div>' + activityList(DB.audit()); } },
-  admin: { records: aRecords, breaks: aBreaks, acal: aCalendar, staff: aStaff, activity: function () { return '<div class="page-h"><div><h1>Activity</h1><p>Everything changed in this demo, newest first.</p></div></div>' + activityList(DB.audit()); } }
-};

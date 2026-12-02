@@ -20,6 +20,7 @@ Open the site, pick a role on the home page and sign in with one of the demo acc
 | HOD | `hod.cse@dit.demo` or `hod.ece@dit.demo` / `Hod@123` |
 | Principal | `principal@dit.demo` / `Principal@123` |
 | College admin | `admin@dit.demo` / `Admin@123` (link under the role cards) |
+| Accounts office | `accounts@dit.demo` / `Accounts@123` (link under the role cards) |
 
 The **clock** at the top changes the time of day, so you can show the live timeline and the absence batches (10:25, 1:15 and the end of the day). Changes made in one role (taking attendance, uploading notes, posting an announcement) show up straight away in the others. **Reset demo data** in the footer restores the starting data before the next meeting.
 
@@ -38,10 +39,19 @@ The **clock** at the top changes the time of day, so you can show the live timel
 
 ### Important: it is a demo
 
-- All people, USNs and numbers are fictional. Credits per subject and the grade table are placeholders until the college sends its scheme. The minimum attendance is assumed to be 75%.
+- All people, USNs and numbers are fictional. Credits per subject and the grade table are placeholders until the college sends its scheme. The minimum attendance is 85%.
 - Everything you do is stored **only in your own browser** (`localStorage`). Nothing is sent anywhere, and other people's devices don't see your changes.
 - Demo passwords and PINs are checked inside the page, so they are **not secure**. Real logins need the database step below.
 - **Do not put real student data into the demo or into this repository.**
+
+### Added in the latest spec update
+
+- **Attendance rules**: minimum **85%** in every subject, counted up to each internal test (the bunk runway counts classes until the next test). Teachers can edit any past class; every edit is recorded with who, when, old and new value and a reason. The HOD, Principal or admin can excuse absences on humanitarian grounds, with a reason that is also recorded (*Attendance records*).
+- **Quizzes and tests** (practice, aptitude, placement; separate from CIE): teachers and HODs import questions as text (`Q:` / `A)`… / `Ans:` / `Topic:`), single, multiple and number answers, optional photos, shuffled per student, duration timer with auto-submit, start window (default 10 min), negative marking, sections, and results after the window or on submit. Students' answers save as they go and resume after a reload; tab switches are logged. Reports show topic averages, ranking, questions most students got wrong, and a CSV export. Two sample 20-question quizzes are included.
+- **Fees**: uploaded by the Accounts office or admin from a CSV, matched by USN and fee head with a preview; students and parents see each head with paid, balance and due date; "Fee recorded" notices and reminders 7 days and 1 day before the due date.
+- **Exams**: the class teacher or admin publishes the exam timetable and hall tickets / seats (CSV import); priority notifications that can't be muted, showing what changed.
+- **Leave notes** (teacher confirms; no effect on attendance), **doubts** with photos (to teachers of the student's own section), **anonymous feedback** (HOD opens and closes the window), and **one inbox** for teachers, HODs and mentors.
+- **Navigation**: grouped sections in a sidebar on computers; a bottom bar and a *More* page on phones; one-tap shortcuts on the student Home.
 
 ## Change the credits
 
@@ -59,7 +69,9 @@ portal/portal.css      design (light + dark)
 portal/data.js         sample college + data layer (the part to swap for a real database)
 portal/app-core.js     sign-in, app shell, setup guide, inbox, credits
 portal/app-student.js  student and parent screens
-portal/app-staff.js    teacher, HOD, Principal and admin screens
+portal/app-staff.js    teacher, mentor, HOD, Principal and admin screens
+portal/app-features.js quizzes, exams, fees, leave notes, doubts, feedback, records, staff inbox
+portal/app-routes.js   which screen each role sees
 portal/app-events.js   clicks, forms, live updates
 src/core.js            shared calendar and attendance/marks maths (used by both apps)
 src/*.js, src/*.css    source of the personal tracker

@@ -12,7 +12,7 @@ open('tracker.html', 'w', encoding='utf-8').write(html)
 print('tracker.html', len(html), 'bytes')
 
 # portal
-parts = ['portal/app-core.js', 'portal/app-student.js', 'portal/app-staff.js', 'portal/app-events.js']
+parts = ['portal/app-core.js', 'portal/app-student.js', 'portal/app-staff.js', 'portal/app-features.js', 'portal/app-routes.js', 'portal/app-events.js']
 js = r('src/core.js') + '\n' + r('portal/data.js') + '\n(function () {\n\'use strict\';\n' + '\n'.join(r(p) for p in parts) + '\n})();\n'
 html = r('portal/shell.html').split('\n', 1)[1]  # drop the template comment
 html = html.replace('/*CSS*/', r('portal/portal.css')).replace('/*JS*/', js.replace('</script', '<\\/script'))
